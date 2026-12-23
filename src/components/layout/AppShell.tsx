@@ -1,0 +1,243 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  LayoutDashboard,
+  FilePlus2,
+  ReceiptText,
+  BookOpen,
+  Boxes,
+  Users,
+  PenTool,
+  ShoppingBag,
+  Wallet,
+  CreditCard,
+  BarChart3,
+  Settings,
+  LogOut,
+  Menu,
+  X,
+  Plus,
+} from "lucide-react";
+import { toast } from "sonner";
+import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/format";
+
+const NAV_ITEMS = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/billing/new", label: "Create New Bill", icon: FilePlus2 },
+  { href: "/bills", label: "All Bills", icon: ReceiptText },
+  { href: "/books", label: "Book Management", icon: BookOpen },
+  { href: "/stock", label: "Stock Management", icon: Boxes },
+  { href: "/parties", label: "Party Management", icon: Users },
+  { href: "/authors", label: "Author Management", icon: PenTool },
+  { href: "/purchases", label: "Purchase Management", icon: ShoppingBag },
+  { href: "/payments", label: "Payment Management", icon: Wallet },
+  { href: "/expenses", label: "Expenses", icon: CreditCard },
+  { href: "/reports", label: "Reports & Analytics", icon: BarChart3 },
+  { href: "/settings", label: "Settings", icon: Settings },
+];
+
+export function AppShell({
+  publicationName,
+  logoUrl,
+  userEmail,
+  userName,
+  userRole,
+  children,
+}: {
+  publicationName: string;
+  logoUrl: string | null;
+  userEmail: string;
+  userName: string;
+  userRole: string;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const currentNav =
+    NAV_ITEMS.find((item) => pathname === item.href || pathname.startsWith(item.href + "/")) ||
+    NAV_ITEMS[0];
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      const supabase = createClient();
+      await supabase.auth.signOut();
+      toast.success("Logged out successfully");
+      router.push("/login");
+      router.refresh();
+    } catch {
+      toast.error("Failed to sign out");
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
+  const renderSidebarContent = (mobile = false) => (
+    <div className="flex flex-col h-full bg-white border-r border-slate-200">
+      {/* Brand header */}
+      <div className="h-16 px-4 flex items-center justify-between border-b border-slate-100 shrink-0">
+        <Link
+          href="/dashboard"
+          className="flex items-center gap-2.5 min-w-0"
+          onClick={() => mobile && setSidebarOpen(false)}
+        >
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={logoUrl}
+              alt={publicationName}
+              className="h-9 w-9 rounded-lg object-contain border border-slate-200 bg-white shrink-0"
+            />
+          ) : (
+            <div className="h-9 w-9 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-sm shrink-0">
+              LP
+            </div>
+          )}
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-slate-900 truncate leading-tight">
+              {publicationName}
+            </p>
+            <p className="text-[11px] text-slate-500 truncate leading-tight">
+              Publishing ERP
+            </p>
+          </div>
+        </Link>
+        {mobile && (
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(false)}
+            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+
+      {/* Navigation links */}
+      <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-0.5">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          const active =
+            pathname === item.href ||
+            (item.href !== "/dashboard" && pathname.startsWith(item.href + "/"));
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => mobile && setSidebarOpen(false)}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg text-[13px] font-medium transition-colors",
+                active
+                  ? "bg-blue-50 text-[#2563EB]"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              )}
+            >
+              <Icon
+                className={cn(
+                  "h-4.5 w-4.5 shrink-0",
+                  active ? "text-[#2563EB]" : "text-slate-400"
+                )}
+              />
+              <span className="truncate">{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* User Footer */}
+      <div className="p-3 border-t border-slate-100 shrink-0">
+        <div className="flex items-center gap-2.5 px-2 py-2 rounded-lg bg-slate-50 border border-slate-100 mb-2">
+          <div className="h-8 w-8 rounded-full bg-blue-100 text-[#2563EB] flex items-center justify-center font-semibold text-xs shrink-0 uppercase">
+            {(userName || userEmail || "A").slice(0, 1)}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-slate-900 truncate">
+              {userName || "Administrator"}
+            </p>
+            <p className="text-[11px] text-slate-500 truncate capitalize">
+              {userRole} • {userEmail}
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+          className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-medium text-slate-600 hover:text-red-600 hover:bg-red-50 rounded-lg border border-transparent hover:border-red-100 transition-colors cursor-pointer"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          {loggingOut ? "Signing out..." : "Sign Out"}
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50 flex">
+      {/* Desktop Fixed Sidebar */}
+      <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 z-30 no-print">
+        {renderSidebarContent(false)}
+      </aside>
+
+      {/* Mobile Drawer Sidebar */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden no-print">
+          <div
+            className="absolute inset-0 bg-slate-900/40"
+            onClick={() => setSidebarOpen(false)}
+          />
+          <aside className="relative w-72 max-w-[85vw] h-full shadow-xl">
+            {renderSidebarContent(true)}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
+        {/* Top Navigation Bar */}
+        <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-4 no-print">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+              aria-label="Open menu"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900 truncate">
+                {currentNav.label}
+              </p>
+              <p className="text-[11px] text-slate-500 hidden sm:block truncate">
+                {publicationName} — Management & Billing System
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/billing/new"
+              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-medium transition-colors shadow-2xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">New Bill</span>
+            </Link>
+          </div>
+        </header>
+
+        {/* Page Body */}
+        <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}
