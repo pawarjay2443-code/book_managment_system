@@ -407,12 +407,11 @@ export default function BillDetailPage() {
               <thead>
                 <tr className="bg-[#2563EB] text-white text-left">
                   <th className="px-3 py-2.5 text-center w-10">#</th>
-                  <th className="px-3 py-2.5">Book / Author / ISBN</th>
+                  <th className="px-3 py-2.5">Book Title / Author</th>
                   <th className="px-3 py-2.5 text-center">Qty</th>
                   <th className="px-3 py-2.5 text-right">Unit Price</th>
                   <th className="px-3 py-2.5 text-right">Discount</th>
-                  <th className="px-3 py-2.5 text-right">Net Rate</th>
-                  <th className="px-3 py-2.5 text-right">Line Total</th>
+                  <th className="px-3 py-2.5 text-right">Final Amount</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -421,10 +420,7 @@ export default function BillDetailPage() {
                     <td className="px-3 py-2.5 text-center text-slate-500">{idx + 1}</td>
                     <td className="px-3 py-2.5">
                       <p className="font-semibold text-slate-900">{item.book_title}</p>
-                      <p className="text-[11px] text-slate-500">
-                        {item.author_name}
-                        {item.isbn ? ` • ISBN: ${item.isbn}` : ""}
-                      </p>
+                      <p className="text-[11px] text-slate-500">{item.author_name}</p>
                     </td>
                     <td className="px-3 py-2.5 text-center font-medium tabular-nums">{item.quantity}</td>
                     <td className="px-3 py-2.5 text-right tabular-nums">{formatCurrency(item.unit_price)}</td>
@@ -440,7 +436,6 @@ export default function BillDetailPage() {
                         "—"
                       )}
                     </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">{formatCurrency(item.final_unit_price)}</td>
                     <td className="px-3 py-2.5 text-right font-bold tabular-nums text-slate-900">
                       {formatCurrency(item.line_total)}
                     </td>

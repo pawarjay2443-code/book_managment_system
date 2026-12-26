@@ -210,21 +210,20 @@ export async function generateInvoicePdf(
 
   y += 34;
 
-  // Line Items Table
+  // Line Items Table (ISBN intentionally excluded from customer invoices)
   const tableRows = items.map((item, idx) => [
     String(idx + 1),
-    `${item.book_title}\n${item.author_name}${item.isbn ? `  |  ISBN: ${item.isbn}` : ""}`,
+    `${item.book_title}\n${item.author_name}`,
     String(item.quantity),
     `Rs. ${formatCurrencyPlain(item.unit_price)}`,
     item.discount_percent > 0 ? `${item.discount_percent.toFixed(1)}%\n(Rs. ${formatCurrencyPlain(item.discount_amount)})` : "—",
-    `Rs. ${formatCurrencyPlain(item.final_unit_price)}`,
     `Rs. ${formatCurrencyPlain(item.line_total)}`,
   ]);
 
   autoTable(doc, {
     startY: y,
     margin: { left: margin, right: margin },
-    head: [["#", "Book / Author / ISBN", "Qty", "Unit Price", "Discount", "Net Rate", "Amount"]],
+    head: [["#", "Book Title / Author", "Qty", "Unit Price", "Discount", "Final Amount"]],
     body: tableRows,
     theme: "grid",
     headStyles: {
@@ -245,13 +244,12 @@ export async function generateInvoicePdf(
       fillColor: [248, 250, 252],
     },
     columnStyles: {
-      0: { halign: "center", cellWidth: 9 },
-      1: { halign: "left", cellWidth: 66 },
-      2: { halign: "center", cellWidth: 12 },
-      3: { halign: "right", cellWidth: 24 },
-      4: { halign: "right", cellWidth: 24 },
-      5: { halign: "right", cellWidth: 22 },
-      6: { halign: "right", cellWidth: 25, fontStyle: "bold" },
+      0: { halign: "center", cellWidth: 10 },
+      1: { halign: "left", cellWidth: 78 },
+      2: { halign: "center", cellWidth: 14 },
+      3: { halign: "right", cellWidth: 26 },
+      4: { halign: "right", cellWidth: 26 },
+      5: { halign: "right", cellWidth: 28, fontStyle: "bold" },
     },
   });
 

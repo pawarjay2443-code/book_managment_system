@@ -14,6 +14,9 @@ export type StockMovementType =
   | "sale_edit_reversal"
   | "sale_cancel_restore"
   | "purchase_cancel_reversal"
+  | "quick_sale"
+  | "quick_sale_edit_reversal"
+  | "quick_sale_cancel_restore"
   | "return"
   | "adjustment";
 export type ReturnStatus = "pending" | "verified" | "rejected";
@@ -257,6 +260,7 @@ export interface AuthorRoyalty {
   book_id: string | null;
   invoice_id: string | null;
   invoice_item_id: string | null;
+  quick_sale_id: string | null;
   return_id: string | null;
   entry_type: "earned" | "reversal" | "adjustment";
   quantity: number;
@@ -306,4 +310,42 @@ export interface Expense {
   description: string;
   created_at: string;
   updated_at: string;
+}
+
+export interface QuickSaleItem {
+  id: string;
+  quick_sale_id: string;
+  book_id: string;
+  book_title_snapshot: string;
+  author_id: string | null;
+  author_name_snapshot: string;
+  original_mrp: number;
+  quantity: number;
+  discount_percentage: number;
+  discount_amount: number;
+  final_unit_price: number;
+  line_total: number;
+  printing_cost_per_copy: number;
+  total_printing_cost: number;
+  royalty_percent: number;
+  royalty_amount: number;
+  created_at: string;
+}
+
+export interface QuickSale {
+  id: string;
+  sale_number: string | null;
+  sale_date: string;
+  subtotal: number;
+  total_discount: number;
+  grand_total: number;
+  payment_method: PaymentMethod | null;
+  status: "confirmed" | "cancelled";
+  total_mrp_value: number;
+  total_printing_cost: number;
+  total_royalty: number;
+  notes: string;
+  created_at: string;
+  updated_at: string;
+  items?: QuickSaleItem[];
 }

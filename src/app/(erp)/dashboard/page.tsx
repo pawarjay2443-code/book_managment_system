@@ -16,6 +16,9 @@ import {
   AlertTriangle,
   Plus,
   ArrowRight,
+  Zap,
+  ReceiptText,
+  Percent,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -32,7 +35,7 @@ import {
 import { format, subMonths, startOfMonth } from "date-fns";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import type { AuthorRoyalty, Book, BookReturn, Expense, Invoice, Party, Payment } from "@/lib/types";
+import type { AuthorRoyalty, Book, BookReturn, Expense, Invoice, Payment, QuickSale } from "@/lib/types";
 import {
   errorMessage,
   formatCurrency,
@@ -50,6 +53,7 @@ import { LoadingState, PageHeader } from "@/components/ui/Feedback";
 export default function DashboardPage() {
   const [books, setBooks] = useState<Book[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [quickSales, setQuickSales] = useState<QuickSale[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [royalties, setRoyalties] = useState<AuthorRoyalty[]>([]);
   const [returns, setReturns] = useState<BookReturn[]>([]);
@@ -61,9 +65,10 @@ export default function DashboardPage() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const [bRes, iRes, eRes, rRes, retRes, payRes, pCountRes] = await Promise.all([
+      const [bRes, iRes, qsRes, eRes, rRes, retRes, payRes, pCountRes] = await Promise.all([
         supabase.from("books").select("*, author:authors(name)").order("total_sold", { ascending: false }),
         supabase.from("invoices").select("*").order("invoice_date", { ascending: false }).order("created_at", { ascending: false }),
+        supabase.from("quick_sales").select("*").order("sale_date", { ascending: false }),
         supabase.from("expenses").select("*").order("expense_date", { ascending: false }),
         supabase.from("author_royalties").select("*"),
         supabase.from("book_returns").select("*").eq("status", "verified"),
@@ -78,6 +83,7 @@ export default function DashboardPage() {
       if (bRes.error) throw bRes.error;
       setBooks((bRes.data as Book[]) || []);
       setInvoices((iRes.data as Invoice[]) || []);
+      setQuickSales((qsRes.data as QuickSale[]) || []);
       setExpenses((eRes.data as Expense[]) || []);
       setRoyalties((rRes.data as AuthorRoyalty[]) || []);
       setReturns((retRes.data as BookReturn[]) || []);
@@ -94,42 +100,42 @@ export default function DashboardPage() {
     loadData();
   }, [loadData]);
 
-  // Suppress unused type notice
-  void ({} as Party);
-
   const stats = useMemo(() => {
-    const confirmedInvoices = invoices.filter((i) => i.status === "confirmed");
+    const confInvoices = invoices.filter((i) => i.status === "confirmed");
+    const confQuick = quickSales.filter((s) => s.status === "confirmed");
+
     const totalBooks = books.length;
     const totalStock = books.reduce((s, b) => s + Number(b.current_stock || 0), 0);
     const totalSold = books.reduce((s, b) => s + Number(b.total_sold || 0), 0);
 
-    // Sales Revenue = actual discounted selling amount (taxable_amount excl. GST) minus verified returns
-    const grossSalesRevenue = confirmedInvoices.reduce((s, i) => s + Number(i.taxable_amount || 0), 0);
+    // Separate revenue streams — NO double-counting
     const returnedRevenue = returns.reduce((s, r) => s + Number(r.refund_amount || 0), 0);
-    const salesRevenue = grossSalesRevenue - returnedRevenue;
+    const regularInvoiceSales = confInvoices.reduce((s, i) => s + Number(i.taxable_amount || 0), 0) - returnedRevenue;
+    const quickSaleRevenue = confQuick.reduce((s, q) => s + Number(q.grand_total || 0), 0);
+    const totalRevenue = regularInvoiceSales + quickSaleRevenue;
 
-    // Printing Cost of goods sold (COGS) minus verified returns — NO double-counting with purchases!
+    const totalDiscounts =
+      confInvoices.reduce((s, i) => s + Number(i.discount_amount || 0), 0) +
+      confQuick.reduce((s, q) => s + Number(q.total_discount || 0), 0);
+
     const printingCost =
-      confirmedInvoices.reduce((s, i) => s + Number(i.total_printing_cost || 0), 0) -
+      confInvoices.reduce((s, i) => s + Number(i.total_printing_cost || 0), 0) +
+      confQuick.reduce((s, q) => s + Number(q.total_printing_cost || 0), 0) -
       returns.reduce((s, r) => s + Number(r.printing_cost_reversal || 0), 0);
 
-    // Author Royalty net from immutable royalty ledger (already reverses edits, cancels & returns)
     const authorRoyalty = royalties.reduce((s, r) => s + Number(r.royalty_amount || 0), 0);
-
-    // Other operating expenses
     const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
-
-    // True Net Profit
-    const netProfit = salesRevenue - printingCost - authorRoyalty - totalExpenses;
-
-    // Pending customer receivables
-    const pendingPayments = confirmedInvoices.reduce((s, i) => s + Number(i.balance_amount || 0), 0);
+    const netProfit = totalRevenue - printingCost - authorRoyalty - totalExpenses;
+    const pendingPayments = confInvoices.reduce((s, i) => s + Number(i.balance_amount || 0), 0);
 
     return {
       totalBooks,
       totalStock,
       totalSold,
-      salesRevenue,
+      regularInvoiceSales,
+      quickSaleRevenue,
+      totalRevenue,
+      totalDiscounts,
       printingCost,
       authorRoyalty,
       totalExpenses,
@@ -137,18 +143,19 @@ export default function DashboardPage() {
       pendingPayments,
       totalParties: partiesCount,
     };
-  }, [books, invoices, expenses, royalties, returns, partiesCount]);
+  }, [books, invoices, quickSales, expenses, royalties, returns, partiesCount]);
 
-  // Last 6 months chart data calculated from real Supabase rows
+  // Last 6 months combined chart data (Invoices + Quick Sales kept separately identifiable)
   const monthlyChartData = useMemo(() => {
     const months = Array.from({ length: 6 }, (_, i) => {
       const dt = startOfMonth(subMonths(new Date(), 5 - i));
       return {
         key: format(dt, "yyyy-MM"),
         label: format(dt, "MMM yy"),
+        invoiceSales: 0,
+        quickSales: 0,
         sales: 0,
         costs: 0,
-        expenses: 0,
       };
     });
     const map = new Map(months.map((m) => [m.key, m]));
@@ -156,40 +163,40 @@ export default function DashboardPage() {
     invoices
       .filter((i) => i.status === "confirmed")
       .forEach((inv) => {
-        const key = (inv.invoice_date || "").slice(0, 7);
-        const bucket = map.get(key);
+        const bucket = map.get((inv.invoice_date || "").slice(0, 7));
         if (bucket) {
-          bucket.sales += Number(inv.taxable_amount || 0);
+          const amt = Number(inv.taxable_amount || 0);
+          bucket.invoiceSales += amt;
+          bucket.sales += amt;
           bucket.costs += Number(inv.total_printing_cost || 0) + Number(inv.total_royalty || 0);
         }
       });
 
+    quickSales
+      .filter((q) => q.status === "confirmed")
+      .forEach((q) => {
+        const bucket = map.get((q.sale_date || "").slice(0, 7));
+        if (bucket) {
+          const amt = Number(q.grand_total || 0);
+          bucket.quickSales += amt;
+          bucket.sales += amt;
+          bucket.costs += Number(q.total_printing_cost || 0) + Number(q.total_royalty || 0);
+        }
+      });
+
     expenses.forEach((exp) => {
-      const key = (exp.expense_date || "").slice(0, 7);
-      const bucket = map.get(key);
-      if (bucket) {
-        bucket.expenses += Number(exp.amount || 0);
-        bucket.costs += Number(exp.amount || 0);
-      }
+      const bucket = map.get((exp.expense_date || "").slice(0, 7));
+      if (bucket) bucket.costs += Number(exp.amount || 0);
     });
 
     return months;
-  }, [invoices, expenses]);
+  }, [invoices, quickSales, expenses]);
 
-  const topSellingBooks = useMemo(
-    () => books.filter((b) => Number(b.total_sold) > 0).slice(0, 6),
-    [books]
-  );
-
+  const topSellingBooks = useMemo(() => books.filter((b) => Number(b.total_sold) > 0).slice(0, 6), [books]);
   const lowStockBooks = useMemo(
-    () =>
-      books
-        .filter((b) => b.current_stock <= b.low_stock_threshold)
-        .sort((a, b) => a.current_stock - b.current_stock)
-        .slice(0, 6),
+    () => books.filter((b) => b.current_stock <= b.low_stock_threshold).sort((a, b) => a.current_stock - b.current_stock).slice(0, 6),
     [books]
   );
-
   const recentBills = useMemo(() => invoices.slice(0, 6), [invoices]);
 
   if (loading) return <LoadingState label="Calculating live business metrics..." />;
@@ -198,11 +205,14 @@ export default function DashboardPage() {
     <div className="space-y-6">
       <PageHeader
         title="Dashboard"
-        description="Real-time overview of sales, inventory, royalties, expenses, and net profit from Supabase."
+        description="Real-time overview combining Regular Invoice Sales and Quick Sales with zero double-counting."
         action={
           <>
-            <Link href="/reports">
-              <Button variant="outline">View Reports</Button>
+            <Link href="/quick-sales/new">
+              <Button variant="outline">
+                <Zap className="h-4 w-4" />
+                Quick Sale Entry
+              </Button>
             </Link>
             <Link href="/billing/new">
               <Button>
@@ -214,25 +224,30 @@ export default function DashboardPage() {
         }
       />
 
-      {/* 10 Real-Time KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <StatCard label="Total Books" value={formatNumber(stats.totalBooks)} icon={BookOpen} />
-        <StatCard label="Total Stock" value={formatNumber(stats.totalStock)} icon={Boxes} subtext={`${lowStockBooks.length} low-stock alert(s)`} />
-        <StatCard label="Total Books Sold" value={formatNumber(stats.totalSold)} icon={ShoppingCart} />
-        <StatCard label="Sales Revenue" value={formatCurrencyCompact(stats.salesRevenue)} icon={IndianRupee} subtext="Discounted sales (excl. GST)" />
-        <StatCard label="Net Profit" value={formatCurrencyCompact(stats.netProfit)} icon={TrendingUp} highlight subtext="After print, royalty & expenses" />
-
-        <StatCard label="Printing Cost" value={formatCurrencyCompact(stats.printingCost)} icon={Printer} subtext="COGS of copies sold" />
-        <StatCard label="Author Royalty" value={formatCurrencyCompact(stats.authorRoyalty)} icon={PenTool} subtext="MRP-based earned royalty" />
-        <StatCard label="Total Expenses" value={formatCurrencyCompact(stats.totalExpenses)} icon={CreditCard} subtext="Operating expenses" />
-        <StatCard label="Pending Payments" value={formatCurrencyCompact(stats.pendingPayments)} icon={Clock} subtext="Receivable from parties" />
-        <StatCard label="Total Parties" value={formatNumber(stats.totalParties)} icon={Users} />
+      {/* Revenue Split */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard label="Regular Invoice Sales" value={formatCurrencyCompact(stats.regularInvoiceSales)} icon={ReceiptText} subtext="Excl. GST, after returns" />
+        <StatCard label="Quick Sale Revenue" value={formatCurrencyCompact(stats.quickSaleRevenue)} icon={Zap} subtext="Direct sales (no invoice)" />
+        <StatCard label="Combined Total Revenue" value={formatCurrencyCompact(stats.totalRevenue)} icon={IndianRupee} highlight subtext="Invoices + Quick Sales" />
+        <StatCard label="Net Profit" value={formatCurrencyCompact(stats.netProfit)} icon={TrendingUp} subtext="After print, royalty & exp." />
       </div>
 
-      {/* Charts Row */}
+      {/* Business KPIs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard label="Total Books" value={formatNumber(stats.totalBooks)} icon={BookOpen} />
+        <StatCard label="Total Stock" value={formatNumber(stats.totalStock)} icon={Boxes} subtext={`${lowStockBooks.length} low-stock alert(s)`} />
+        <StatCard label="Total Books Sold" value={formatNumber(stats.totalSold)} icon={ShoppingCart} subtext="Invoices + Quick Sales" />
+        <StatCard label="Total Discounts" value={formatCurrencyCompact(stats.totalDiscounts)} icon={Percent} subtext="Invoices + Quick Sales" />
+        <StatCard label="Printing Cost" value={formatCurrencyCompact(stats.printingCost)} icon={Printer} subtext="COGS of copies sold" />
+        <StatCard label="Author Royalty" value={formatCurrencyCompact(stats.authorRoyalty)} icon={PenTool} subtext="MRP-based ledger total" />
+        <StatCard label="Total Expenses" value={formatCurrencyCompact(stats.totalExpenses)} icon={CreditCard} subtext="Operating expenses" />
+        <StatCard label="Pending Payments" value={formatCurrencyCompact(stats.pendingPayments)} icon={Clock} subtext={`${formatNumber(stats.totalParties)} total parties`} />
+      </div>
+
+      {/* Charts */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <Card>
-          <CardHeader title="Monthly Sales Trend" description="Discounted sales revenue over the last 6 months." />
+          <CardHeader title="Monthly Sales Trend" description="Combined Regular Invoice Sales + Quick Sales (last 6 months)." />
           <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={monthlyChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -246,7 +261,10 @@ export default function DashboardPage() {
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#64748B" }} />
                 <YAxis tick={{ fontSize: 11, fill: "#64748B" }} tickFormatter={(v) => `₹${v >= 1000 ? Math.round(v / 1000) + "k" : v}`} />
                 <Tooltip
-                  formatter={(value) => [formatCurrency(Number(value ?? 0)), "Sales Revenue"]}
+                  formatter={(value, name) => [
+                    formatCurrency(Number(value ?? 0)),
+                    name === "sales" ? "Total Revenue" : String(name),
+                  ]}
                   contentStyle={{ borderRadius: 10, borderColor: "#E2E8F0", fontSize: 12 }}
                 />
                 <Area type="monotone" dataKey="sales" stroke="#2563EB" strokeWidth={2.5} fill="url(#salesFill)" />
@@ -256,7 +274,7 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Revenue vs Total Costs & Expenses" description="Sales revenue compared to printing, royalty & operating expenses." />
+          <CardHeader title="Revenue vs Costs & Expenses" description="Combined revenue compared to printing, royalty & operating expenses." />
           <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -264,7 +282,7 @@ export default function DashboardPage() {
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#64748B" }} />
                 <YAxis tick={{ fontSize: 11, fill: "#64748B" }} tickFormatter={(v) => `₹${v >= 1000 ? Math.round(v / 1000) + "k" : v}`} />
                 <Tooltip
-                  formatter={(value, name) => [formatCurrency(Number(value ?? 0)), name === "sales" ? "Revenue" : "Total Costs"]}
+                  formatter={(value, name) => [formatCurrency(Number(value ?? 0)), name === "sales" ? "Revenue" : "Costs & Expenses"]}
                   contentStyle={{ borderRadius: 10, borderColor: "#E2E8F0", fontSize: 12 }}
                 />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
@@ -278,7 +296,6 @@ export default function DashboardPage() {
 
       {/* Lists Grid */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-        {/* Recent Bills */}
         <Card>
           <CardHeader
             title="Recent Bills"
@@ -316,7 +333,6 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        {/* Top Selling Books */}
         <Card>
           <CardHeader
             title="Top Selling Books"
@@ -328,7 +344,7 @@ export default function DashboardPage() {
           />
           <div className="divide-y divide-slate-100">
             {topSellingBooks.length === 0 ? (
-              <p className="p-8 text-center text-xs text-slate-500">Book sales will appear here once invoices are created.</p>
+              <p className="p-8 text-center text-xs text-slate-500">Book sales will appear here once recorded.</p>
             ) : (
               topSellingBooks.map((b) => (
                 <div key={b.id} className="px-5 py-3 flex items-center justify-between gap-3">
@@ -346,7 +362,6 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        {/* Low Stock Alerts */}
         <Card>
           <CardHeader
             title="Low Stock Alerts"
@@ -378,7 +393,6 @@ export default function DashboardPage() {
           </div>
         </Card>
 
-        {/* Recent Payments */}
         <Card>
           <CardHeader
             title="Recent Payments"

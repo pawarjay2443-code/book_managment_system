@@ -20,6 +20,7 @@ import {
   Menu,
   X,
   Plus,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
@@ -29,6 +30,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/billing/new", label: "Create New Bill", icon: FilePlus2 },
   { href: "/bills", label: "All Bills", icon: ReceiptText },
+  { href: "/quick-sales", label: "Quick Sale Entry", icon: Zap },
   { href: "/books", label: "Book Management", icon: BookOpen },
   { href: "/stock", label: "Stock Management", icon: Boxes },
   { href: "/parties", label: "Party Management", icon: Users },

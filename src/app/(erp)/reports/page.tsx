@@ -5,16 +5,31 @@ import { Download, FileSpreadsheet, BarChart3 } from "lucide-react";
 import { format, startOfYear } from "date-fns";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import type { Author, AuthorRoyalty, Book, BookReturn, Expense, Invoice, InvoiceItem, Party, Payment } from "@/lib/types";
+import type {
+  Author,
+  AuthorRoyalty,
+  Book,
+  BookReturn,
+  Expense,
+  Invoice,
+  InvoiceItem,
+  Party,
+  Payment,
+  QuickSale,
+  QuickSaleItem,
+} from "@/lib/types";
 import { errorMessage, formatCurrencyPlain, formatDate, toInputDate } from "@/lib/format";
 import { downloadTableReportPdf } from "@/lib/pdf/report-pdf";
 import { exportToExcel } from "@/lib/export/excel";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Input } from "@/components/ui/FormControls";
+import { Input, Select } from "@/components/ui/FormControls";
 import { LoadingState, PageHeader } from "@/components/ui/Feedback";
 
+type SalesSourceFilter = "all" | "invoice" | "quick_sale";
+
 type ReportId =
+  | "profit_loss"
   | "daily_sales"
   | "monthly_sales"
   | "yearly_sales"
@@ -24,7 +39,6 @@ type ReportId =
   | "low_stock"
   | "printing_cost"
   | "author_royalty"
-  | "profit_loss"
   | "party_ledger"
   | "outstanding"
   | "discount";
@@ -45,8 +59,42 @@ const REPORT_LIST: Array<{ id: ReportId; label: string }> = [
   { id: "discount", label: "Discount Report" },
 ];
 
+interface UnifiedSaleRow {
+  source: "invoice" | "quick_sale";
+  sourceLabel: string;
+  ref: string;
+  date: string;
+  customer: string;
+  mobile: string;
+  subtotal: number;
+  mrpValue: number;
+  discountPercent: number;
+  discountAmount: number;
+  revenueExclGst: number;
+  gstAmount: number;
+  grandTotal: number;
+  paidAmount: number;
+  balanceAmount: number;
+  printingCost: number;
+  royalty: number;
+}
+
+interface UnifiedItemRow {
+  source: "invoice" | "quick_sale";
+  bookKey: string;
+  bookTitle: string;
+  authorKey: string;
+  authorName: string;
+  quantity: number;
+  mrpTotal: number;
+  revenue: number;
+  printingCost: number;
+  royalty: number;
+}
+
 export default function ReportsPage() {
   const [reportId, setReportId] = useState<ReportId>("profit_loss");
+  const [salesSource, setSalesSource] = useState<SalesSourceFilter>("all");
   const [startDate, setStartDate] = useState(format(startOfYear(new Date()), "yyyy-MM-dd"));
   const [endDate, setEndDate] = useState(toInputDate());
   const [loading, setLoading] = useState(true);
@@ -56,6 +104,8 @@ export default function ReportsPage() {
   const [parties, setParties] = useState<Party[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [invoiceItems, setInvoiceItems] = useState<Array<InvoiceItem & { invoice?: { invoice_date: string; status: string } | null }>>([]);
+  const [quickSales, setQuickSales] = useState<QuickSale[]>([]);
+  const [quickSaleItems, setQuickSaleItems] = useState<Array<QuickSaleItem & { sale?: { sale_date: string; status: string } | null }>>([]);
   const [royalties, setRoyalties] = useState<AuthorRoyalty[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -65,12 +115,14 @@ export default function ReportsPage() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const [bRes, aRes, pRes, iRes, iiRes, rRes, payRes, eRes, retRes] = await Promise.all([
+      const [bRes, aRes, pRes, iRes, iiRes, qsRes, qsiRes, rRes, payRes, eRes, retRes] = await Promise.all([
         supabase.from("books").select("*, author:authors(name)").order("title"),
         supabase.from("authors").select("*").order("name"),
         supabase.from("parties").select("*").order("name"),
         supabase.from("invoices").select("*").order("invoice_date", { ascending: false }),
         supabase.from("invoice_items").select("*, invoice:invoices(invoice_date, status)"),
+        supabase.from("quick_sales").select("*").order("sale_date", { ascending: false }),
+        supabase.from("quick_sale_items").select("*, sale:quick_sales(sale_date, status)"),
         supabase.from("author_royalties").select("*, author:authors(name)"),
         supabase.from("payments").select("*"),
         supabase.from("expenses").select("*").order("expense_date", { ascending: false }),
@@ -81,9 +133,9 @@ export default function ReportsPage() {
       setAuthors((aRes.data as Author[]) || []);
       setParties((pRes.data as Party[]) || []);
       setInvoices((iRes.data as Invoice[]) || []);
-      setInvoiceItems(
-        ((iiRes.data as unknown) as Array<InvoiceItem & { invoice?: { invoice_date: string; status: string } | null }>) || []
-      );
+      setInvoiceItems(((iiRes.data as unknown) as Array<InvoiceItem & { invoice?: { invoice_date: string; status: string } | null }>) || []);
+      setQuickSales((qsRes.data as QuickSale[]) || []);
+      setQuickSaleItems(((qsiRes.data as unknown) as Array<QuickSaleItem & { sale?: { sale_date: string; status: string } | null }>) || []);
       setRoyalties((rRes.data as AuthorRoyalty[]) || []);
       setPayments((payRes.data as Payment[]) || []);
       setExpenses((eRes.data as Expense[]) || []);
@@ -108,49 +160,169 @@ export default function ReportsPage() {
     [startDate, endDate]
   );
 
+  const matchesSource = useCallback(
+    (src: "invoice" | "quick_sale") => salesSource === "all" || salesSource === src,
+    [salesSource]
+  );
+
+  const unifiedSales = useMemo((): UnifiedSaleRow[] => {
+    const out: UnifiedSaleRow[] = [];
+    if (matchesSource("invoice")) {
+      invoices
+        .filter((i) => i.status === "confirmed" && inRange(i.invoice_date))
+        .forEach((i) => {
+          out.push({
+            source: "invoice",
+            sourceLabel: "Invoice",
+            ref: i.invoice_number,
+            date: i.invoice_date,
+            customer: i.customer_name,
+            mobile: i.customer_mobile || "—",
+            subtotal: Number(i.subtotal || 0),
+            mrpValue: Number(i.total_mrp_value || 0),
+            discountPercent: Number(i.discount_percent || 0),
+            discountAmount: Number(i.discount_amount || 0),
+            revenueExclGst: Number(i.taxable_amount || 0),
+            gstAmount: Number(i.gst_amount || 0),
+            grandTotal: Number(i.grand_total || 0),
+            paidAmount: Number(i.paid_amount || 0),
+            balanceAmount: Number(i.balance_amount || 0),
+            printingCost: Number(i.total_printing_cost || 0),
+            royalty: Number(i.total_royalty || 0),
+          });
+        });
+    }
+    if (matchesSource("quick_sale")) {
+      quickSales
+        .filter((q) => q.status === "confirmed" && inRange(q.sale_date))
+        .forEach((q) => {
+          const discPct = q.subtotal > 0 ? (Number(q.total_discount || 0) / Number(q.subtotal)) * 100 : 0;
+          out.push({
+            source: "quick_sale",
+            sourceLabel: "Quick Sale",
+            ref: q.sale_number || "Direct Sale",
+            date: q.sale_date,
+            customer: "Quick Sale Buyer",
+            mobile: "—",
+            subtotal: Number(q.subtotal || 0),
+            mrpValue: Number(q.total_mrp_value || 0),
+            discountPercent: discPct,
+            discountAmount: Number(q.total_discount || 0),
+            revenueExclGst: Number(q.grand_total || 0),
+            gstAmount: 0,
+            grandTotal: Number(q.grand_total || 0),
+            paidAmount: Number(q.grand_total || 0),
+            balanceAmount: 0,
+            printingCost: Number(q.total_printing_cost || 0),
+            royalty: Number(q.total_royalty || 0),
+          });
+        });
+    }
+    return out.sort((a, b) => b.date.localeCompare(a.date));
+  }, [invoices, quickSales, inRange, matchesSource]);
+
+  const unifiedItems = useMemo((): UnifiedItemRow[] => {
+    const out: UnifiedItemRow[] = [];
+    if (matchesSource("invoice")) {
+      invoiceItems
+        .filter((it) => it.invoice?.status === "confirmed" && inRange(it.invoice.invoice_date))
+        .forEach((it) => {
+          out.push({
+            source: "invoice",
+            bookKey: it.book_id,
+            bookTitle: it.book_title,
+            authorKey: it.author_id || it.author_name,
+            authorName: it.author_name,
+            quantity: Number(it.quantity),
+            mrpTotal: Number(it.mrp) * Number(it.quantity),
+            revenue: Number(it.line_total),
+            printingCost: Number(it.total_printing_cost),
+            royalty: Number(it.royalty_amount),
+          });
+        });
+    }
+    if (matchesSource("quick_sale")) {
+      quickSaleItems
+        .filter((it) => it.sale?.status === "confirmed" && inRange(it.sale.sale_date))
+        .forEach((it) => {
+          out.push({
+            source: "quick_sale",
+            bookKey: it.book_id,
+            bookTitle: it.book_title_snapshot,
+            authorKey: it.author_id || it.author_name_snapshot,
+            authorName: it.author_name_snapshot,
+            quantity: Number(it.quantity),
+            mrpTotal: Number(it.original_mrp) * Number(it.quantity),
+            revenue: Number(it.line_total),
+            printingCost: Number(it.total_printing_cost),
+            royalty: Number(it.royalty_amount),
+          });
+        });
+    }
+    return out;
+  }, [invoiceItems, quickSaleItems, inRange, matchesSource]);
+
+  const sourceLabelText =
+    salesSource === "all"
+      ? "All Sales (Regular Invoices + Quick Sales)"
+      : salesSource === "invoice"
+      ? "Regular Invoices Only"
+      : "Quick Sales Only";
+
   const reportData = useMemo((): {
     title: string;
     headers: string[];
     rows: Array<Array<string | number>>;
     summary: Array<[string, string]>;
   } => {
-    const confInvoices = invoices.filter((i) => i.status === "confirmed" && inRange(i.invoice_date));
-    const confItems = invoiceItems.filter(
-      (it) => it.invoice?.status === "confirmed" && inRange(it.invoice.invoice_date)
-    );
     const rangeExpenses = expenses.filter((e) => inRange(e.expense_date));
     const rangeReturns = returns.filter((r) => inRange(r.return_date));
-    const rangeRoyalties = royalties.filter((r) => inRange(r.transaction_date));
+    const returnDeduction = matchesSource("invoice") ? rangeReturns.reduce((s, r) => s + Number(r.refund_amount || 0), 0) : 0;
+    const returnPrintRev = matchesSource("invoice") ? rangeReturns.reduce((s, r) => s + Number(r.printing_cost_reversal || 0), 0) : 0;
+    const rangeRoyalties = royalties.filter((r) => {
+      if (!inRange(r.transaction_date)) return false;
+      if (salesSource === "all") return true;
+      if (salesSource === "invoice") return Boolean(r.invoice_id || r.return_id);
+      return Boolean(r.quick_sale_id);
+    });
 
     switch (reportId) {
       case "profit_loss": {
-        const salesRev = confInvoices.reduce((s, i) => s + Number(i.taxable_amount || 0), 0) - rangeReturns.reduce((s, r) => s + Number(r.refund_amount || 0), 0);
-        const gstCollected = confInvoices.reduce((s, i) => s + Number(i.gst_amount || 0), 0);
-        const printCost = confInvoices.reduce((s, i) => s + Number(i.total_printing_cost || 0), 0) - rangeReturns.reduce((s, r) => s + Number(r.printing_cost_reversal || 0), 0);
+        const invRev = invoices.filter((i) => i.status === "confirmed" && inRange(i.invoice_date)).reduce((s, i) => s + Number(i.taxable_amount || 0), 0) - rangeReturns.reduce((s, r) => s + Number(r.refund_amount || 0), 0);
+        const qsRev = quickSales.filter((q) => q.status === "confirmed" && inRange(q.sale_date)).reduce((s, q) => s + Number(q.grand_total || 0), 0);
+        const salesRev = unifiedSales.reduce((s, x) => s + x.revenueExclGst, 0) - returnDeduction;
+        const gstCollected = unifiedSales.reduce((s, x) => s + x.gstAmount, 0);
+        const printCost = unifiedSales.reduce((s, x) => s + x.printingCost, 0) - returnPrintRev;
         const royalty = rangeRoyalties.reduce((s, r) => s + Number(r.royalty_amount || 0), 0);
         const opExp = rangeExpenses.reduce((s, e) => s + Number(e.amount || 0), 0);
         const grossProfit = salesRev - printCost - royalty;
         const netProfit = grossProfit - opExp;
 
-        const expByCat = ["transport", "packaging", "marketing", "courier", "other"].map((cat) => [
-          `Operating Expense (${cat.charAt(0).toUpperCase() + cat.slice(1)})`,
-          "Deduction",
-          formatCurrencyPlain(rangeExpenses.filter((e) => e.category === cat).reduce((s, e) => s + Number(e.amount || 0), 0)),
-        ]);
+        const rows: Array<Array<string | number>> = [];
+        if (salesSource === "all") {
+          rows.push(["Regular Invoice Sales (Excl. GST, after returns)", "Income", formatCurrencyPlain(invRev)]);
+          rows.push(["Quick Sale Revenue", "Income", formatCurrencyPlain(qsRev)]);
+        }
+        rows.push(["Total Sales Revenue", "Total Income", formatCurrencyPlain(salesRev)]);
+        rows.push(["Printing Cost of Sold Copies (COGS)", "Direct Cost", formatCurrencyPlain(printCost)]);
+        rows.push(["Author Royalty Earned (MRP-based)", "Direct Cost", formatCurrencyPlain(royalty)]);
+        rows.push(["Gross Profit (Before Other Expenses)", "Subtotal", formatCurrencyPlain(grossProfit)]);
+
+        ["transport", "packaging", "marketing", "courier", "other"].forEach((cat) => {
+          rows.push([
+            `Operating Expense (${cat.charAt(0).toUpperCase() + cat.slice(1)})`,
+            "Deduction",
+            formatCurrencyPlain(rangeExpenses.filter((e) => e.category === cat).reduce((s, e) => s + Number(e.amount || 0), 0)),
+          ]);
+        });
+        rows.push(["Total Operating Expenses", "Total Deduction", formatCurrencyPlain(opExp)]);
+        rows.push(["Net Profit / (Loss)", "Net Result", formatCurrencyPlain(netProfit)]);
+        rows.push(["GST Collected (Excluded from Profit)", "Info", formatCurrencyPlain(gstCollected)]);
 
         return {
           title: "Profit & Loss Report",
           headers: ["Particulars", "Type", "Amount (Rs.)"],
-          rows: [
-            ["Actual Sales Revenue (Discounted, Excl. GST)", "Income", formatCurrencyPlain(salesRev)],
-            ["Printing Cost of Sold Copies (COGS)", "Direct Cost", formatCurrencyPlain(printCost)],
-            ["Author Royalty Earned (MRP-based)", "Direct Cost", formatCurrencyPlain(royalty)],
-            ["Gross Profit (Before Other Expenses)", "Subtotal", formatCurrencyPlain(grossProfit)],
-            ...expByCat,
-            ["Total Operating Expenses", "Total Deduction", formatCurrencyPlain(opExp)],
-            ["Net Profit / (Loss)", "Net Result", formatCurrencyPlain(netProfit)],
-            ["GST Collected (Excluded from Profit)", "Info", formatCurrencyPlain(gstCollected)],
-          ],
+          rows,
           summary: [
             ["Sales Revenue", `Rs. ${formatCurrencyPlain(salesRev)}`],
             ["Gross Profit", `Rs. ${formatCurrencyPlain(grossProfit)}`],
@@ -162,96 +334,77 @@ export default function ReportsPage() {
       case "daily_sales":
       case "monthly_sales":
       case "yearly_sales": {
-        const groupMap = new Map<string, { bills: number; mrp: number; disc: number; revenue: number; gst: number; total: number }>();
-        confInvoices.forEach((inv) => {
-          const key =
-            reportId === "daily_sales"
-              ? inv.invoice_date
-              : reportId === "monthly_sales"
-              ? inv.invoice_date.slice(0, 7)
-              : inv.invoice_date.slice(0, 4);
-          const cur = groupMap.get(key) || { bills: 0, mrp: 0, disc: 0, revenue: 0, gst: 0, total: 0 };
-          cur.bills += 1;
-          cur.mrp += Number(inv.total_mrp_value || 0);
-          cur.disc += Number(inv.discount_amount || 0);
-          cur.revenue += Number(inv.taxable_amount || 0);
-          cur.gst += Number(inv.gst_amount || 0);
-          cur.total += Number(inv.grand_total || 0);
+        const groupMap = new Map<string, { inv: number; qs: number; count: number; mrp: number; disc: number; revenue: number; gst: number; total: number }>();
+        unifiedSales.forEach((s) => {
+          const key = reportId === "daily_sales" ? s.date : reportId === "monthly_sales" ? s.date.slice(0, 7) : s.date.slice(0, 4);
+          const cur = groupMap.get(key) || { inv: 0, qs: 0, count: 0, mrp: 0, disc: 0, revenue: 0, gst: 0, total: 0 };
+          cur.count += 1;
+          if (s.source === "invoice") cur.inv += s.revenueExclGst;
+          else cur.qs += s.revenueExclGst;
+          cur.mrp += s.mrpValue;
+          cur.disc += s.discountAmount;
+          cur.revenue += s.revenueExclGst;
+          cur.gst += s.gstAmount;
+          cur.total += s.grandTotal;
           groupMap.set(key, cur);
         });
         const sorted = Array.from(groupMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
-        const sumTotal = sorted.reduce((s, [, v]) => s + v.total, 0);
-        const sumRev = sorted.reduce((s, [, v]) => s + v.revenue, 0);
         return {
           title: reportId === "daily_sales" ? "Daily Sales Report" : reportId === "monthly_sales" ? "Monthly Sales Report" : "Yearly Sales Report",
-          headers: ["Period", "Bills", "MRP Value (Rs.)", "Discount (Rs.)", "Revenue Excl. GST", "GST", "Grand Total"],
-          rows: sorted.map(([k, v]) => [k, v.bills, formatCurrencyPlain(v.mrp), formatCurrencyPlain(v.disc), formatCurrencyPlain(v.revenue), formatCurrencyPlain(v.gst), formatCurrencyPlain(v.total)]),
+          headers: ["Period", "Entries", "Invoice Sales", "Quick Sales", "Discount", "Revenue Excl. GST", "Grand Total"],
+          rows: sorted.map(([k, v]) => [k, v.count, formatCurrencyPlain(v.inv), formatCurrencyPlain(v.qs), formatCurrencyPlain(v.disc), formatCurrencyPlain(v.revenue), formatCurrencyPlain(v.total)]),
           summary: [
-            ["Total Bills", String(confInvoices.length)],
-            ["Net Revenue", `Rs. ${formatCurrencyPlain(sumRev)}`],
-            ["Grand Total", `Rs. ${formatCurrencyPlain(sumTotal)}`],
+            ["Entries", String(unifiedSales.length)],
+            ["Revenue", `Rs. ${formatCurrencyPlain(sorted.reduce((s, [, v]) => s + v.revenue, 0))}`],
+            ["Grand Total", `Rs. ${formatCurrencyPlain(sorted.reduce((s, [, v]) => s + v.total, 0))}`],
           ],
         };
       }
 
       case "book_sales": {
-        const map = new Map<string, { title: string; author: string; qty: number; mrp: number; revenue: number; print: number; royalty: number }>();
-        confItems.forEach((it) => {
-          const cur = map.get(it.book_id) || { title: it.book_title, author: it.author_name, qty: 0, mrp: 0, revenue: 0, print: 0, royalty: 0 };
-          cur.qty += Number(it.quantity);
-          cur.mrp += Number(it.mrp) * Number(it.quantity);
-          cur.revenue += Number(it.line_total);
-          cur.print += Number(it.total_printing_cost);
-          cur.royalty += Number(it.royalty_amount);
-          map.set(it.book_id, cur);
+        const map = new Map<string, { title: string; author: string; invQty: number; qsQty: number; qty: number; mrp: number; revenue: number; print: number; royalty: number }>();
+        unifiedItems.forEach((it) => {
+          const cur = map.get(it.bookKey) || { title: it.bookTitle, author: it.authorName, invQty: 0, qsQty: 0, qty: 0, mrp: 0, revenue: 0, print: 0, royalty: 0 };
+          if (it.source === "invoice") cur.invQty += it.quantity;
+          else cur.qsQty += it.quantity;
+          cur.qty += it.quantity;
+          cur.mrp += it.mrpTotal;
+          cur.revenue += it.revenue;
+          cur.print += it.printingCost;
+          cur.royalty += it.royalty;
+          map.set(it.bookKey, cur);
         });
         const rows = Array.from(map.values()).sort((a, b) => b.revenue - a.revenue);
         return {
           title: "Book-wise Sales & Profit Report",
-          headers: ["Book Title", "Author", "Qty Sold", "MRP Sales", "Revenue", "Print Cost", "Royalty", "Gross Profit"],
-          rows: rows.map((r) => [
-            r.title,
-            r.author,
-            r.qty,
-            formatCurrencyPlain(r.mrp),
-            formatCurrencyPlain(r.revenue),
-            formatCurrencyPlain(r.print),
-            formatCurrencyPlain(r.royalty),
-            formatCurrencyPlain(r.revenue - r.print - r.royalty),
-          ]),
+          headers: ["Book Title", "Author", "Inv Qty", "QS Qty", "Total Qty", "Revenue", "Print Cost", "Royalty", "Gross Profit"],
+          rows: rows.map((r) => [r.title, r.author, r.invQty, r.qsQty, r.qty, formatCurrencyPlain(r.revenue), formatCurrencyPlain(r.print), formatCurrencyPlain(r.royalty), formatCurrencyPlain(r.revenue - r.print - r.royalty)]),
           summary: [
-            ["Titles Sold", String(rows.length)],
-            ["Total Copies", String(rows.reduce((s, r) => s + r.qty, 0))],
+            ["Titles", String(rows.length)],
+            ["Copies Sold", String(rows.reduce((s, r) => s + r.qty, 0))],
             ["Gross Profit", `Rs. ${formatCurrencyPlain(rows.reduce((s, r) => s + (r.revenue - r.print - r.royalty), 0))}`],
           ],
         };
       }
 
       case "author_sales": {
-        const map = new Map<string, { name: string; qty: number; mrp: number; revenue: number; print: number; royalty: number }>();
-        confItems.forEach((it) => {
-          const key = it.author_id || it.author_name;
-          const cur = map.get(key) || { name: it.author_name, qty: 0, mrp: 0, revenue: 0, print: 0, royalty: 0 };
-          cur.qty += Number(it.quantity);
-          cur.mrp += Number(it.mrp) * Number(it.quantity);
-          cur.revenue += Number(it.line_total);
-          cur.print += Number(it.total_printing_cost);
-          cur.royalty += Number(it.royalty_amount);
-          map.set(key, cur);
+        const map = new Map<string, { name: string; invQty: number; qsQty: number; qty: number; mrp: number; revenue: number; print: number; royalty: number }>();
+        unifiedItems.forEach((it) => {
+          const cur = map.get(it.authorKey) || { name: it.authorName, invQty: 0, qsQty: 0, qty: 0, mrp: 0, revenue: 0, print: 0, royalty: 0 };
+          if (it.source === "invoice") cur.invQty += it.quantity;
+          else cur.qsQty += it.quantity;
+          cur.qty += it.quantity;
+          cur.mrp += it.mrpTotal;
+          cur.revenue += it.revenue;
+          cur.print += it.printingCost;
+          cur.royalty += it.royalty;
+          map.set(it.authorKey, cur);
         });
         const rows = Array.from(map.values()).sort((a, b) => b.revenue - a.revenue);
         return {
           title: "Author-wise Sales & Profit Report",
-          headers: ["Author", "Qty Sold", "MRP Value", "Net Revenue", "Print Cost", "Royalty", "Gross Profit"],
-          rows: rows.map((r) => [
-            r.name,
-            r.qty,
-            formatCurrencyPlain(r.mrp),
-            formatCurrencyPlain(r.revenue),
-            formatCurrencyPlain(r.print),
-            formatCurrencyPlain(r.royalty),
-            formatCurrencyPlain(r.revenue - r.print - r.royalty),
-          ]),
+          headers: ["Author", "Inv Qty", "QS Qty", "Total Qty", "Net Revenue", "Print Cost", "Royalty", "Gross Profit"],
+          rows: rows.map((r) => [r.name, r.invQty, r.qsQty, r.qty, formatCurrencyPlain(r.revenue), formatCurrencyPlain(r.print), formatCurrencyPlain(r.royalty), formatCurrencyPlain(r.revenue - r.print - r.royalty)]),
           summary: [
             ["Authors", String(rows.length)],
             ["Total Royalty", `Rs. ${formatCurrencyPlain(rows.reduce((s, r) => s + r.royalty, 0))}`],
@@ -263,60 +416,42 @@ export default function ReportsPage() {
       case "stock":
       case "low_stock": {
         const list = reportId === "low_stock" ? books.filter((b) => b.current_stock <= b.low_stock_threshold) : books;
-        const stockVal = list.reduce((s, b) => s + Number(b.current_stock) * Number(b.printing_cost), 0);
         return {
           title: reportId === "low_stock" ? "Low Stock Alert Report" : "Complete Stock Report",
           headers: ["Book Title", "Author", "ISBN", "Opening", "Sold", "Available", "Threshold", "Cost Value (Rs.)"],
-          rows: list.map((b) => [
-            b.title,
-            b.author?.name || "—",
-            b.isbn || "—",
-            b.opening_stock,
-            b.total_sold,
-            b.current_stock,
-            b.low_stock_threshold,
-            formatCurrencyPlain(Number(b.current_stock) * Number(b.printing_cost)),
-          ]),
+          rows: list.map((b) => [b.title, b.author?.name || "—", b.isbn || "—", b.opening_stock, b.total_sold, b.current_stock, b.low_stock_threshold, formatCurrencyPlain(Number(b.current_stock) * Number(b.printing_cost))]),
           summary: [
             ["Titles", String(list.length)],
-            ["Total Stock Qty", String(list.reduce((s, b) => s + Number(b.current_stock), 0))],
-            ["Stock Cost Value", `Rs. ${formatCurrencyPlain(stockVal)}`],
+            ["Stock Qty", String(list.reduce((s, b) => s + Number(b.current_stock), 0))],
+            ["Cost Value", `Rs. ${formatCurrencyPlain(list.reduce((s, b) => s + Number(b.current_stock) * Number(b.printing_cost), 0))}`],
           ],
         };
       }
 
       case "printing_cost": {
         return {
-          title: "Printing Cost Report (COGS on Sales)",
-          headers: ["Invoice #", "Date", "Customer", "MRP Value", "Revenue", "Printing Cost", "Royalty"],
-          rows: confInvoices.map((i) => [
-            i.invoice_number,
-            formatDate(i.invoice_date),
-            i.customer_name,
-            formatCurrencyPlain(i.total_mrp_value),
-            formatCurrencyPlain(i.taxable_amount),
-            formatCurrencyPlain(i.total_printing_cost),
-            formatCurrencyPlain(i.total_royalty),
-          ]),
+          title: "Printing Cost Report (COGS)",
+          headers: ["Source", "Reference", "Date", "Customer", "Revenue", "Printing Cost", "Royalty"],
+          rows: unifiedSales.map((s) => [s.sourceLabel, s.ref, formatDate(s.date), s.customer, formatCurrencyPlain(s.revenueExclGst), formatCurrencyPlain(s.printingCost), formatCurrencyPlain(s.royalty)]),
           summary: [
-            ["Invoices", String(confInvoices.length)],
-            ["Total Printing Cost", `Rs. ${formatCurrencyPlain(confInvoices.reduce((s, i) => s + Number(i.total_printing_cost), 0))}`],
-            ["Total Revenue", `Rs. ${formatCurrencyPlain(confInvoices.reduce((s, i) => s + Number(i.taxable_amount), 0))}`],
+            ["Records", String(unifiedSales.length)],
+            ["Printing Cost", `Rs. ${formatCurrencyPlain(unifiedSales.reduce((s, x) => s + x.printingCost, 0))}`],
+            ["Revenue", `Rs. ${formatCurrencyPlain(unifiedSales.reduce((s, x) => s + x.revenueExclGst, 0))}`],
           ],
         };
       }
 
       case "author_royalty": {
         const rows = authors.map((a) => {
-          const earned = royalties.filter((r) => r.author_id === a.id && inRange(r.transaction_date)).reduce((s, r) => s + Number(r.royalty_amount), 0);
+          const earned = rangeRoyalties.filter((r) => r.author_id === a.id).reduce((s, r) => s + Number(r.royalty_amount), 0);
           const paid = payments.filter((p) => p.payment_type === "author_royalty" && p.author_id === a.id && inRange(p.payment_date)).reduce((s, p) => s + Number(p.amount), 0);
-          const totalEarnedAll = royalties.filter((r) => r.author_id === a.id).reduce((s, r) => s + Number(r.royalty_amount), 0);
-          const totalPaidAll = payments.filter((p) => p.payment_type === "author_royalty" && p.author_id === a.id).reduce((s, p) => s + Number(p.amount), 0);
-          return [a.name, `${a.default_royalty_percent}%`, formatCurrencyPlain(earned), formatCurrencyPlain(paid), formatCurrencyPlain(totalEarnedAll - totalPaidAll)];
+          const earnedAll = royalties.filter((r) => r.author_id === a.id).reduce((s, r) => s + Number(r.royalty_amount), 0);
+          const paidAll = payments.filter((p) => p.payment_type === "author_royalty" && p.author_id === a.id).reduce((s, p) => s + Number(p.amount), 0);
+          return [a.name, `${a.default_royalty_percent}%`, formatCurrencyPlain(earned), formatCurrencyPlain(paid), formatCurrencyPlain(earnedAll - paidAll)];
         });
         return {
           title: "Author Royalty Report",
-          headers: ["Author Name", "Default %", "Earned (Period)", "Paid (Period)", "Current Pending (All-Time)"],
+          headers: ["Author Name", "Default %", "Earned (Period)", "Paid (Period)", "Pending (All-Time)"],
           rows,
           summary: [
             ["Authors", String(authors.length)],
@@ -328,42 +463,30 @@ export default function ReportsPage() {
 
       case "party_ledger": {
         const rows = parties.map((p) => {
-          const pur = invoices.filter((i) => i.status === "confirmed" && i.party_id === p.id).reduce((s, i) => s + Number(i.grand_total), 0);
+          const invTotal = invoices.filter((i) => i.status === "confirmed" && i.party_id === p.id).reduce((s, i) => s + Number(i.grand_total), 0);
           const paid = payments.filter((x) => x.payment_type === "customer_receipt" && x.party_id === p.id).reduce((s, x) => s + Number(x.amount), 0);
-          const bal = Number(p.opening_balance || 0) + pur - paid;
-          return [p.name, p.party_type.toUpperCase(), formatCurrencyPlain(p.opening_balance), formatCurrencyPlain(pur), formatCurrencyPlain(paid), formatCurrencyPlain(bal)];
+          return [p.name, p.party_type.toUpperCase(), formatCurrencyPlain(p.opening_balance), formatCurrencyPlain(invTotal), formatCurrencyPlain(paid), formatCurrencyPlain(Number(p.opening_balance || 0) + invTotal - paid)];
         });
         return {
           title: "Party Ledger Summary",
           headers: ["Party Name", "Type", "Opening Bal.", "Total Billed", "Total Paid", "Outstanding"],
           rows,
           summary: [
-            ["Total Parties", String(parties.length)],
-            ["Total Billed", `Rs. ${formatCurrencyPlain(invoices.filter((i) => i.status === "confirmed").reduce((s, i) => s + Number(i.grand_total), 0))}`],
+            ["Parties", String(parties.length)],
             ["Total Outstanding", `Rs. ${formatCurrencyPlain(rows.reduce((s, r) => s + Number(String(r[5]).replace(/,/g, "")), 0))}`],
           ],
         };
       }
 
       case "outstanding": {
-        const due = invoices.filter((i) => i.status === "confirmed" && Number(i.balance_amount) > 0);
+        const due = invoices.filter((i) => i.status === "confirmed" && Number(i.balance_amount) > 0 && inRange(i.invoice_date));
         return {
           title: "Outstanding Payments Report",
           headers: ["Invoice #", "Date", "Due Date", "Customer", "Mobile", "Total", "Paid", "Balance Due"],
-          rows: due.map((i) => [
-            i.invoice_number,
-            formatDate(i.invoice_date),
-            i.due_date ? formatDate(i.due_date) : "On Receipt",
-            i.customer_name,
-            i.customer_mobile || "—",
-            formatCurrencyPlain(i.grand_total),
-            formatCurrencyPlain(i.paid_amount),
-            formatCurrencyPlain(i.balance_amount),
-          ]),
+          rows: due.map((i) => [i.invoice_number, formatDate(i.invoice_date), i.due_date ? formatDate(i.due_date) : "On Receipt", i.customer_name, i.customer_mobile || "—", formatCurrencyPlain(i.grand_total), formatCurrencyPlain(i.paid_amount), formatCurrencyPlain(i.balance_amount)]),
           summary: [
             ["Pending Bills", String(due.length)],
             ["Total Receivable", `Rs. ${formatCurrencyPlain(due.reduce((s, i) => s + Number(i.balance_amount), 0))}`],
-            ["Total Billed", `Rs. ${formatCurrencyPlain(due.reduce((s, i) => s + Number(i.grand_total), 0))}`],
           ],
         };
       }
@@ -371,34 +494,26 @@ export default function ReportsPage() {
       case "discount": {
         return {
           title: "Discount Report",
-          headers: ["Invoice #", "Date", "Customer", "Subtotal", "Discount %", "Discount Amount", "Net Total"],
-          rows: confInvoices.map((i) => [
-            i.invoice_number,
-            formatDate(i.invoice_date),
-            i.customer_name,
-            formatCurrencyPlain(i.subtotal),
-            `${Number(i.discount_percent).toFixed(1)}%`,
-            formatCurrencyPlain(i.discount_amount),
-            formatCurrencyPlain(i.grand_total),
-          ]),
+          headers: ["Source", "Reference", "Date", "Customer", "Subtotal", "Disc %", "Discount Amt", "Net Total"],
+          rows: unifiedSales.map((s) => [s.sourceLabel, s.ref, formatDate(s.date), s.customer, formatCurrencyPlain(s.subtotal), `${s.discountPercent.toFixed(1)}%`, formatCurrencyPlain(s.discountAmount), formatCurrencyPlain(s.grandTotal)]),
           summary: [
-            ["Invoices", String(confInvoices.length)],
-            ["Total Discount Given", `Rs. ${formatCurrencyPlain(confInvoices.reduce((s, i) => s + Number(i.discount_amount), 0))}`],
-            ["Total Net Sales", `Rs. ${formatCurrencyPlain(confInvoices.reduce((s, i) => s + Number(i.grand_total), 0))}`],
+            ["Entries", String(unifiedSales.length)],
+            ["Total Discount", `Rs. ${formatCurrencyPlain(unifiedSales.reduce((s, x) => s + x.discountAmount, 0))}`],
+            ["Net Total", `Rs. ${formatCurrencyPlain(unifiedSales.reduce((s, x) => s + x.grandTotal, 0))}`],
           ],
         };
       }
     }
-  }, [reportId, books, authors, parties, invoices, invoiceItems, royalties, payments, expenses, returns, inRange]);
+  }, [reportId, salesSource, books, authors, parties, invoices, quickSales, royalties, payments, expenses, returns, unifiedSales, unifiedItems, inRange, matchesSource]);
 
   const handleExportPdf = () => {
     downloadTableReportPdf({
       title: reportData.title,
-      subtitle: `Period: ${formatDate(startDate)} to ${formatDate(endDate)}`,
+      subtitle: `${sourceLabelText} | ${formatDate(startDate)} to ${formatDate(endDate)}`,
       headers: reportData.headers,
       rows: reportData.rows,
       summaryLines: reportData.summary,
-      filename: `${reportId}-${startDate}-to-${endDate}`,
+      filename: `${reportId}-${salesSource}-${startDate}-to-${endDate}`,
     });
     toast.success("PDF report downloaded");
   };
@@ -411,7 +526,7 @@ export default function ReportsPage() {
       });
       return obj;
     });
-    exportToExcel(`${reportId}-${startDate}-to-${endDate}`, reportData.title, excelRows);
+    exportToExcel(`${reportId}-${salesSource}-${startDate}-to-${endDate}`, reportData.title, excelRows);
     toast.success("Excel report downloaded");
   };
 
@@ -419,7 +534,7 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Reports & Analytics"
-        description="Filter by date range and export any business, stock, royalty, or Profit & Loss report to PDF or Excel."
+        description="Filter by sales source and date range across Regular Invoices and Quick Sales with zero double-counting."
         action={
           <>
             <Button variant="outline" onClick={handleExportExcel} disabled={loading}>
@@ -435,7 +550,6 @@ export default function ReportsPage() {
       />
 
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-        {/* Report Selector Sidebar */}
         <Card className="xl:col-span-1 h-fit">
           <CardHeader title="Available Reports" action={<BarChart3 className="h-4 w-4 text-[#2563EB]" />} />
           <div className="p-2 space-y-0.5">
@@ -445,9 +559,7 @@ export default function ReportsPage() {
                 type="button"
                 onClick={() => setReportId(r.id)}
                 className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                  reportId === r.id
-                    ? "bg-blue-50 text-[#2563EB]"
-                    : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+                  reportId === r.id ? "bg-blue-50 text-[#2563EB]" : "text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                 }`}
               >
                 {r.label}
@@ -456,31 +568,35 @@ export default function ReportsPage() {
           </div>
         </Card>
 
-        {/* Report Content */}
         <div className="xl:col-span-3 space-y-4">
           <Card>
-            <CardContent className="flex flex-col sm:flex-row sm:items-end gap-4">
-              <div className="sm:w-48">
-                <Input label="From Date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-              </div>
-              <div className="sm:w-48">
-                <Input label="To Date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-              </div>
-              <div className="flex-1 flex flex-wrap gap-3 sm:justify-end">
-                {reportData.summary.map(([k, v]) => (
-                  <div key={k} className="px-3.5 py-2 rounded-lg bg-blue-50 border border-blue-100 text-xs">
-                    <p className="text-slate-500 text-[10px] uppercase font-medium">{k}</p>
-                    <p className="font-bold text-slate-900 tabular-nums mt-0.5">{v}</p>
-                  </div>
-                ))}
-              </div>
+            <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Select
+                label="Sales Source Filter"
+                value={salesSource}
+                onChange={(e) => setSalesSource(e.target.value as SalesSourceFilter)}
+              >
+                <option value="all">All Sales (Invoices + Quick Sales)</option>
+                <option value="invoice">Regular Invoices Only</option>
+                <option value="quick_sale">Quick Sales Only</option>
+              </Select>
+              <Input label="From Date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <Input label="To Date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </CardContent>
+            <div className="px-5 pb-4 flex flex-wrap gap-3">
+              {reportData.summary.map(([k, v]) => (
+                <div key={k} className="px-3.5 py-2 rounded-lg bg-blue-50 border border-blue-100 text-xs">
+                  <p className="text-slate-500 text-[10px] uppercase font-medium">{k}</p>
+                  <p className="font-bold text-slate-900 tabular-nums mt-0.5">{v}</p>
+                </div>
+              ))}
+            </div>
           </Card>
 
           <Card>
             <CardHeader
               title={reportData.title}
-              description={`Showing live Supabase data from ${formatDate(startDate)} to ${formatDate(endDate)}`}
+              description={`${sourceLabelText} • ${formatDate(startDate)} to ${formatDate(endDate)}`}
             />
             {loading ? (
               <LoadingState />
@@ -490,9 +606,7 @@ export default function ReportsPage() {
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-[11px] font-semibold uppercase text-slate-500">
                       {reportData.headers.map((h) => (
-                        <th key={h} className="px-4 py-3 whitespace-nowrap">
-                          {h}
-                        </th>
+                        <th key={h} className="px-4 py-3 whitespace-nowrap">{h}</th>
                       ))}
                     </tr>
                   </thead>
@@ -500,7 +614,7 @@ export default function ReportsPage() {
                     {reportData.rows.length === 0 ? (
                       <tr>
                         <td colSpan={reportData.headers.length} className="px-4 py-10 text-center text-xs text-slate-500">
-                          No records found for this date range.
+                          No records found for this filter and date range.
                         </td>
                       </tr>
                     ) : (

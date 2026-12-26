@@ -93,6 +93,12 @@ export function movementTypeLabel(type: string): string {
       return "Invoice Cancelled";
     case "purchase_cancel_reversal":
       return "Purchase Cancelled";
+    case "quick_sale":
+      return "Quick Sale";
+    case "quick_sale_edit_reversal":
+      return "Quick Sale Edit Rev.";
+    case "quick_sale_cancel_restore":
+      return "Quick Sale Cancelled";
     case "return":
       return "Verified Return";
     case "adjustment":

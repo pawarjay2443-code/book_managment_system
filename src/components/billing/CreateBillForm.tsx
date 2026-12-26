@@ -404,14 +404,13 @@ export default function CreateBillForm() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-[11px] font-semibold uppercase text-slate-500">
-                  <th className="px-4 py-3 min-w-[230px]">Book / Author / ISBN</th>
+                  <th className="px-4 py-3 min-w-[230px]">Book Title / Author</th>
                   <th className="px-3 py-3 text-center w-24">Stock</th>
                   <th className="px-3 py-3 text-right w-28">Unit Price (₹)</th>
                   <th className="px-3 py-3 text-center w-24">Qty</th>
                   <th className="px-3 py-3 text-right w-24">Disc %</th>
                   <th className="px-3 py-3 text-right w-24">Disc (₹)</th>
-                  <th className="px-3 py-3 text-right w-24">Net Rate</th>
-                  <th className="px-3 py-3 text-right w-28">Line Total</th>
+                  <th className="px-3 py-3 text-right w-28">Final Amount</th>
                   <th className="px-3 py-3 w-12"></th>
                 </tr>
               </thead>
@@ -430,7 +429,7 @@ export default function CreateBillForm() {
                         )}
                         <div className="min-w-0">
                           <p className="font-semibold text-slate-900 truncate">{item.book_title}</p>
-                          <p className="text-[11px] text-slate-500">{item.author_name} {item.isbn ? `• ISBN: ${item.isbn}` : ""}</p>
+                          <p className="text-[11px] text-slate-500">{item.author_name}</p>
                           <p className="text-[10px] text-slate-400">MRP: {formatCurrency(item.mrp)} • Royalty: {item.royalty_percent}%</p>
                         </div>
                       </div>
@@ -448,7 +447,6 @@ export default function CreateBillForm() {
                       <input type="number" step="0.01" min={0} max={100} value={item.discount_percent} onChange={(e) => updateItem(idx, { discount_percent: Number(e.target.value || 0) })} className="w-full h-8.5 px-2 text-right text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]" />
                     </td>
                     <td className="px-3 py-3 text-right tabular-nums text-xs text-slate-600">{formatCurrency(item.discount_amount)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-xs text-slate-800">{formatCurrency(item.final_unit_price)}</td>
                     <td className="px-3 py-3 text-right tabular-nums text-xs font-bold text-slate-900">{formatCurrency(item.line_total)}</td>
                     <td className="px-3 py-3 text-right">
                       <button type="button" onClick={() => removeItem(idx)} className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer">
