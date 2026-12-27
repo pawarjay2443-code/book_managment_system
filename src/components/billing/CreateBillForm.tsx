@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { Book, Invoice, InvoiceItem, InvoiceType, Party, PaymentMethod, PublicationSettings } from "@/lib/types";
 import { computeInvoiceTotals, type DraftLineItem } from "@/lib/calculations";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { errorMessage, formatCurrency, formatNumber, toInputDate } from "@/lib/format";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +17,7 @@ import { LoadingState, PageHeader } from "@/components/ui/Feedback";
 import { Badge } from "@/components/ui/Badge";
 
 export default function CreateBillForm() {
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editId = searchParams.get("edit");
@@ -296,24 +298,24 @@ export default function CreateBillForm() {
     }
   };
 
-  if (loading) return <LoadingState label="Loading billing workspace..." />;
+  if (loading) return <LoadingState label={t.common.loading} />;
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
       <PageHeader
-        title={editId ? `Edit Invoice ${editingInvoiceNumber || ""}` : duplicateId ? "Duplicate Invoice" : "Create New Bill"}
-        description="Books are pulled directly from Book Management. Saving deducts stock and records MRP-based author royalty atomically."
+        title={editId ? `${t.bills.editTitle} ${editingInvoiceNumber || ""}` : duplicateId ? t.bills.duplicateTitle : t.bills.createTitle}
+        description={t.bills.createDesc}
         action={
           <>
             <Link href="/bills">
               <Button type="button" variant="outline">
                 <ArrowLeft className="h-4 w-4" />
-                All Bills
+                {t.bills.title}
               </Button>
             </Link>
             <Button type="submit" loading={saving}>
               <Save className="h-4 w-4" />
-              {editId ? "Update Invoice" : "Save & Generate Bill"}
+              {editId ? t.bills.updateInvoice : t.bills.saveAndGenerate}
             </Button>
           </>
         }
@@ -321,7 +323,7 @@ export default function CreateBillForm() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="lg:col-span-2">
-          <CardHeader title="Bill To (Party / Customer Details)" />
+          <CardHeader title={t.bills.billTo} />
           <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Select label="Select Saved Party" value={partyId} onChange={(e) => handlePartyChange(e.target.value)}>
               <option value="">-- Walk-in / Custom Customer --</option>
@@ -341,7 +343,7 @@ export default function CreateBillForm() {
         </Card>
 
         <Card>
-          <CardHeader title="Invoice Information" />
+          <CardHeader title={t.bills.invoiceInfo} />
           <CardContent className="space-y-3.5">
             <Input label="Invoice Date" type="date" required value={invoiceDate} onChange={(e) => setInvoiceDate(e.target.value)} />
             <Input label="Due Date (Optional)" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />

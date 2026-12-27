@@ -9,6 +9,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
 import { expenseSchema } from "@/lib/validators";
 import type { Expense, ExpenseCategory } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
   errorMessage,
   expenseCategoryLabel,
@@ -29,6 +30,7 @@ import { EmptyState, LoadingState, PageHeader, SearchInput } from "@/components/
 type ExpenseForm = z.infer<typeof expenseSchema>;
 
 export default function ExpensesPage() {
+  const { t } = useLanguage();
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -166,41 +168,41 @@ export default function ExpensesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Expenses"
-        description="Track transport, packaging, marketing, courier, and other operating expenses separately from printing cost & royalties."
+        title={t.expenses.title}
+        description={t.expenses.description}
         action={
           <Button onClick={openAdd}>
             <Plus className="h-4 w-4" />
-            Add Expense
+            {t.expenses.addButton}
           </Button>
         }
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Shown Expenses" value={formatCurrency(totalAmount)} icon={CreditCard} highlight />
-        <StatCard label="Transport & Courier" value={formatCurrency(expenses.filter((e) => e.category === "transport" || e.category === "courier").reduce((s, e) => s + Number(e.amount), 0))} icon={CreditCard} />
-        <StatCard label="Packaging" value={formatCurrency(expenses.filter((e) => e.category === "packaging").reduce((s, e) => s + Number(e.amount), 0))} icon={CreditCard} />
-        <StatCard label="Marketing" value={formatCurrency(expenses.filter((e) => e.category === "marketing").reduce((s, e) => s + Number(e.amount), 0))} icon={CreditCard} />
+        <StatCard label={t.expenses.totalShown} value={formatCurrency(totalAmount)} icon={CreditCard} highlight />
+        <StatCard label={`${t.expenseCategories.transport} & ${t.expenseCategories.courier}`} value={formatCurrency(expenses.filter((e) => e.category === "transport" || e.category === "courier").reduce((s, e) => s + Number(e.amount), 0))} icon={CreditCard} />
+        <StatCard label={t.expenseCategories.packaging} value={formatCurrency(expenses.filter((e) => e.category === "packaging").reduce((s, e) => s + Number(e.amount), 0))} icon={CreditCard} />
+        <StatCard label={t.expenseCategories.marketing} value={formatCurrency(expenses.filter((e) => e.category === "marketing").reduce((s, e) => s + Number(e.amount), 0))} icon={CreditCard} />
       </div>
 
       <Card>
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search expense #, vendor, description..." className="sm:w-72" />
+            <SearchInput value={search} onChange={setSearch} placeholder={t.expenses.searchPlaceholder} className="sm:w-72" />
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as "all" | ExpenseCategory)}
               className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg"
             >
-              <option value="all">All Categories</option>
-              <option value="transport">Transport</option>
-              <option value="packaging">Packaging</option>
-              <option value="marketing">Marketing</option>
-              <option value="courier">Courier</option>
-              <option value="other">Other</option>
+              <option value="all">{t.expenses.allCategories}</option>
+              <option value="transport">{t.expenseCategories.transport}</option>
+              <option value="packaging">{t.expenseCategories.packaging}</option>
+              <option value="marketing">{t.expenseCategories.marketing}</option>
+              <option value="courier">{t.expenseCategories.courier}</option>
+              <option value="other">{t.expenseCategories.other}</option>
             </select>
           </div>
-          <p className="text-xs text-slate-500">{filtered.length} entry(s)</p>
+          <p className="text-xs text-slate-500">{filtered.length} {t.common.entries}</p>
         </div>
 
         {loading ? (

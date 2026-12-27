@@ -5,6 +5,7 @@ import { Boxes, AlertTriangle, RotateCcw, SlidersHorizontal, History, CheckCircl
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { Book, BookReturn, Invoice, Party, PurchaseItem, StockMovement } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { errorMessage, formatDate, formatNumber, movementTypeLabel, toInputDate } from "@/lib/format";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -15,6 +16,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { LoadingState, PageHeader, SearchInput } from "@/components/ui/Feedback";
 
 export default function StockPage() {
+  const { t } = useLanguage();
   const [tab, setTab] = useState<"summary" | "movements" | "returns">("summary");
   const [books, setBooks] = useState<Book[]>([]);
   const [movements, setMovements] = useState<StockMovement[]>([]);
@@ -211,8 +213,8 @@ export default function StockPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Stock Management"
-        description="Real-time inventory tracking with atomic stock movements, low-stock alerts, and return verification."
+        title={t.stock.title}
+        description={t.stock.description}
         action={
           <>
             <Button
@@ -224,7 +226,7 @@ export default function StockPage() {
               disabled={books.length === 0}
             >
               <RotateCcw className="h-4 w-4" />
-              Log Return
+              {t.stock.logReturn}
             </Button>
             <Button
               onClick={() => {
@@ -234,38 +236,38 @@ export default function StockPage() {
               disabled={books.length === 0}
             >
               <SlidersHorizontal className="h-4 w-4" />
-              Adjust Stock
+              {t.stock.adjustStock}
             </Button>
           </>
         }
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Available Stock" value={formatNumber(totalStock)} icon={Boxes} subtext={`Across ${books.length} books`} />
-        <StatCard label="Low Stock Alerts" value={formatNumber(lowStockBooks.length)} icon={AlertTriangle} highlight={lowStockBooks.length > 0} />
-        <StatCard label="Out of Stock" value={formatNumber(outOfStockBooks.length)} icon={Boxes} />
-        <StatCard label="Pending Returns" value={formatNumber(pendingReturns.length)} icon={RotateCcw} />
+        <StatCard label={t.stock.totalAvailable} value={formatNumber(totalStock)} icon={Boxes} />
+        <StatCard label={t.stock.lowStockAlerts} value={formatNumber(lowStockBooks.length)} icon={AlertTriangle} highlight={lowStockBooks.length > 0} />
+        <StatCard label={t.stock.outOfStock} value={formatNumber(outOfStockBooks.length)} icon={Boxes} />
+        <StatCard label={t.stock.pendingReturns} value={formatNumber(pendingReturns.length)} icon={RotateCcw} />
       </div>
 
       {/* Tabs */}
       <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-fit">
         {[
-          { key: "summary", label: "Stock Overview", icon: Boxes },
-          { key: "movements", label: "Movement History", icon: History },
-          { key: "returns", label: `Returns (${returns.length})`, icon: RotateCcw },
-        ].map((t) => {
-          const Icon = t.icon;
+          { key: "summary", label: t.stock.tabOverview, icon: Boxes },
+          { key: "movements", label: t.stock.tabMovements, icon: History },
+          { key: "returns", label: `${t.stock.tabReturns} (${returns.length})`, icon: RotateCcw },
+        ].map((tabItem) => {
+          const Icon = tabItem.icon;
           return (
             <button
-              key={t.key}
+              key={tabItem.key}
               type="button"
-              onClick={() => setTab(t.key as "summary" | "movements" | "returns")}
+              onClick={() => setTab(tabItem.key as "summary" | "movements" | "returns")}
               className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
-                tab === t.key ? "bg-[#2563EB] text-white" : "text-slate-600 hover:bg-slate-50"
+                tab === tabItem.key ? "bg-[#2563EB] text-white" : "text-slate-600 hover:bg-slate-50"
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
-              {t.label}
+              {tabItem.label}
             </button>
           );
         })}

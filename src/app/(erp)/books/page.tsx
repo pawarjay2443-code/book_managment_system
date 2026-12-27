@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/client";
 import { uploadPublicAsset } from "@/lib/supabase/storage";
 import { bookSchema } from "@/lib/validators";
 import type { Author, Book } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { errorMessage, formatCurrency, formatDate, formatNumber } from "@/lib/format";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -36,6 +37,7 @@ const DEFAULT_CATEGORIES = [
 ];
 
 export default function BooksPage() {
+  const { t } = useLanguage();
   const [books, setBooks] = useState<Book[]>([]);
   const [authors, setAuthors] = useState<Author[]>([]);
   const [loading, setLoading] = useState(true);
@@ -255,12 +257,12 @@ export default function BooksPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Book Management"
-        description="Single source of truth for all titles, pricing, printing costs, royalty percentages, and live inventory."
+        title={t.books.title}
+        description={t.books.description}
         action={
           <Button onClick={openAdd} disabled={authors.length === 0}>
             <Plus className="h-4 w-4" />
-            Add Book
+            {t.books.addButton}
           </Button>
         }
       />
@@ -269,10 +271,10 @@ export default function BooksPage() {
         <div className="p-4 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-3 text-sm text-slate-800">
           <div className="flex items-center gap-2.5">
             <AlertTriangle className="h-4.5 w-4.5 text-[#2563EB] shrink-0" />
-            <span>Add at least one author in Author Management before adding books.</span>
+            <span>{t.books.needAuthorMsg}</span>
           </div>
           <Link href="/authors">
-            <Button size="sm">Go to Authors</Button>
+            <Button size="sm">{t.books.goToAuthors}</Button>
           </Link>
         </div>
       )}
@@ -283,7 +285,7 @@ export default function BooksPage() {
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Search by book title, author, ISBN..."
+              placeholder={t.books.searchPlaceholder}
               className="sm:w-80"
             />
             <select

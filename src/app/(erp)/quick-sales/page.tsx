@@ -6,7 +6,8 @@ import { Plus, Eye, Pencil, XCircle, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { QuickSale } from "@/lib/types";
-import { errorMessage, formatCurrency, formatDate, formatNumber, paymentMethodLabel } from "@/lib/format";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { errorMessage, formatCurrency, formatDate, formatNumber } from "@/lib/format";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { docStatusBadge } from "@/components/ui/Badge";
@@ -16,6 +17,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { EmptyState, LoadingState, PageHeader, SearchInput } from "@/components/ui/Feedback";
 
 export default function QuickSalesPage() {
+  const { t } = useLanguage();
   const [sales, setSales] = useState<QuickSale[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -85,7 +87,7 @@ export default function QuickSalesPage() {
         p_reason: "Cancelled by admin",
       });
       if (error) throw error;
-      toast.success("Quick Sale cancelled. Stock restored and author royalty reversed.");
+      toast.success(t.quickSales.cancelledMsg);
       setCancelTarget(null);
       loadData();
     } catch (err) {
@@ -98,23 +100,23 @@ export default function QuickSalesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Quick Sale History"
-        description="Direct book sales recorded without formal invoices or PDFs. Stock & royalties stay synced automatically."
+        title={t.quickSales.historyTitle}
+        description={t.quickSales.historyDesc}
         action={
           <Link href="/quick-sales/new">
             <Button>
               <Plus className="h-4 w-4" />
-              New Quick Sale
+              {t.quickSales.newButton}
             </Button>
           </Link>
         }
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Quick Sale Entries" value={formatNumber(confirmed.length)} icon={Zap} />
-        <StatCard label="Quick Sale Revenue" value={formatCurrency(totalSales)} icon={Zap} highlight />
-        <StatCard label="Total Quantity Sold" value={formatNumber(totalBooks)} icon={Zap} />
-        <StatCard label="Total Discounts" value={formatCurrency(totalDiscount)} icon={Zap} />
+        <StatCard label={t.quickSales.entriesCard} value={formatNumber(confirmed.length)} icon={Zap} />
+        <StatCard label={t.quickSales.revenueCard} value={formatCurrency(totalSales)} icon={Zap} highlight />
+        <StatCard label={t.quickSales.totalQtyCard} value={formatNumber(totalBooks)} icon={Zap} />
+        <StatCard label={t.quickSales.discountsCard} value={formatCurrency(totalDiscount)} icon={Zap} />
       </div>
 
       <Card>
@@ -123,7 +125,7 @@ export default function QuickSalesPage() {
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Search book title, author, ref, notes..."
+              placeholder={t.quickSales.searchPlaceholder}
               className="sm:w-72"
             />
             <input
@@ -131,14 +133,14 @@ export default function QuickSalesPage() {
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
               className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
-              aria-label="From date"
+              aria-label={t.common.fromDate}
             />
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
               className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
-              aria-label="To date"
+              aria-label={t.common.toDate}
             />
             {(startDate || endDate) && (
               <Button
@@ -149,25 +151,27 @@ export default function QuickSalesPage() {
                   setEndDate("");
                 }}
               >
-                Clear Dates
+                {t.common.clearDates}
               </Button>
             )}
           </div>
-          <p className="text-xs text-slate-500">{filtered.length} record(s)</p>
+          <p className="text-xs text-slate-500">
+            {filtered.length} {t.common.records}
+          </p>
         </div>
 
         {loading ? (
-          <LoadingState />
+          <LoadingState label={t.common.loading} />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={Zap}
-            title="No Quick Sales found"
-            description="Record individual or counter book sales without generating an invoice."
+            title={t.quickSales.emptyTitle}
+            description={t.quickSales.emptyDesc}
             action={
               <Link href="/quick-sales/new">
                 <Button>
                   <Plus className="h-4 w-4" />
-                  New Quick Sale
+                  {t.quickSales.newButton}
                 </Button>
               </Link>
             }
@@ -177,14 +181,14 @@ export default function QuickSalesPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-[11px] font-semibold uppercase text-slate-500">
-                  <th className="px-4 py-3">Sale Date</th>
-                  <th className="px-4 py-3">Book Titles</th>
-                  <th className="px-4 py-3 text-center">Total Qty</th>
-                  <th className="px-4 py-3 text-right">Total Discount</th>
-                  <th className="px-4 py-3 text-right">Total Amount</th>
-                  <th className="px-4 py-3">Payment</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{t.quickSales.saleDate}</th>
+                  <th className="px-4 py-3">{t.quickSales.colBookAuthor}</th>
+                  <th className="px-4 py-3 text-center">{t.quickSales.colQty}</th>
+                  <th className="px-4 py-3 text-right">{t.common.discount}</th>
+                  <th className="px-4 py-3 text-right">{t.quickSales.colTotal}</th>
+                  <th className="px-4 py-3">{t.common.method}</th>
+                  <th className="px-4 py-3">{t.common.status}</th>
+                  <th className="px-4 py-3 text-right">{t.common.actions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -195,7 +199,7 @@ export default function QuickSalesPage() {
                       <td className="px-4 py-3 text-xs whitespace-nowrap">
                         <p className="font-semibold text-slate-900">{formatDate(s.sale_date)}</p>
                         {s.sale_number && (
-                          <p className="text-[11px] text-slate-400">Ref: {s.sale_number}</p>
+                          <p className="text-[11px] text-slate-400">#{s.sale_number}</p>
                         )}
                       </td>
                       <td className="px-4 py-3 text-xs space-y-0.5 max-w-[300px]">
@@ -216,7 +220,7 @@ export default function QuickSalesPage() {
                         {formatCurrency(s.grand_total)}
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">
-                        {s.payment_method ? paymentMethodLabel(s.payment_method) : "—"}
+                        {s.payment_method ? t.paymentMethods[s.payment_method] : "—"}
                       </td>
                       <td className="px-4 py-3">{docStatusBadge(s.status)}</td>
                       <td className="px-4 py-3 text-right">
@@ -225,7 +229,7 @@ export default function QuickSalesPage() {
                             type="button"
                             onClick={() => setViewing(s)}
                             className="p-1.5 rounded-lg text-slate-500 hover:text-[#2563EB] hover:bg-blue-50 cursor-pointer"
-                            title="View Details"
+                            title={t.common.view}
                           >
                             <Eye className="h-4 w-4" />
                           </button>
@@ -234,7 +238,7 @@ export default function QuickSalesPage() {
                               <Link
                                 href={`/quick-sales/new?edit=${s.id}`}
                                 className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
-                                title="Edit Quick Sale"
+                                title={t.common.edit}
                               >
                                 <Pencil className="h-4 w-4" />
                               </Link>
@@ -242,7 +246,7 @@ export default function QuickSalesPage() {
                                 type="button"
                                 onClick={() => setCancelTarget(s)}
                                 className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 cursor-pointer"
-                                title="Cancel Quick Sale"
+                                title={t.common.cancel}
                               >
                                 <XCircle className="h-4 w-4" />
                               </button>
@@ -259,31 +263,30 @@ export default function QuickSalesPage() {
         )}
       </Card>
 
-      {/* View Details Modal */}
       <Modal
         open={Boolean(viewing)}
         onClose={() => setViewing(null)}
-        title={`Quick Sale Details${viewing?.sale_number ? ` — ${viewing.sale_number}` : ""}`}
+        title={`${t.quickSales.detailsTitle}${viewing?.sale_number ? ` — ${viewing.sale_number}` : ""}`}
         size="lg"
       >
         {viewing && (
           <div className="space-y-4 text-xs">
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-              <div><p className="text-slate-500">Sale Date</p><p className="font-semibold text-slate-900">{formatDate(viewing.sale_date)}</p></div>
-              <div><p className="text-slate-500">Payment Method</p><p className="font-semibold text-slate-900">{viewing.payment_method ? paymentMethodLabel(viewing.payment_method) : "Not Specified"}</p></div>
-              <div><p className="text-slate-500">Status</p><div className="mt-0.5">{docStatusBadge(viewing.status)}</div></div>
+              <div><p className="text-slate-500">{t.quickSales.saleDate}</p><p className="font-semibold text-slate-900">{formatDate(viewing.sale_date)}</p></div>
+              <div><p className="text-slate-500">{t.common.method}</p><p className="font-semibold text-slate-900">{viewing.payment_method ? t.paymentMethods[viewing.payment_method] : t.quickSales.notSpecified}</p></div>
+              <div><p className="text-slate-500">{t.common.status}</p><div className="mt-0.5">{docStatusBadge(viewing.status)}</div></div>
             </div>
 
             <div className="border border-slate-200 rounded-xl overflow-hidden">
               <table className="w-full text-xs">
                 <thead className="bg-[#2563EB] text-white">
                   <tr>
-                    <th className="px-3 py-2 text-left">Book Title / Author</th>
-                    <th className="px-3 py-2 text-right">MRP</th>
-                    <th className="px-3 py-2 text-center">Qty</th>
-                    <th className="px-3 py-2 text-right">Discount</th>
-                    <th className="px-3 py-2 text-right">Unit Price</th>
-                    <th className="px-3 py-2 text-right">Line Total</th>
+                    <th className="px-3 py-2 text-left">{t.quickSales.colBookAuthor}</th>
+                    <th className="px-3 py-2 text-right">{t.quickSales.colMrp}</th>
+                    <th className="px-3 py-2 text-center">{t.quickSales.colQty}</th>
+                    <th className="px-3 py-2 text-right">{t.common.discount}</th>
+                    <th className="px-3 py-2 text-right">{t.quickSales.colFinalPrice}</th>
+                    <th className="px-3 py-2 text-right">{t.quickSales.colTotal}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -308,15 +311,15 @@ export default function QuickSalesPage() {
 
             <div className="grid grid-cols-3 gap-3 text-center">
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-                <p className="text-slate-500">Subtotal</p>
+                <p className="text-slate-500">{t.common.subtotal}</p>
                 <p className="font-bold text-sm text-slate-900 tabular-nums">{formatCurrency(viewing.subtotal)}</p>
               </div>
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
-                <p className="text-slate-500">Total Discount</p>
+                <p className="text-slate-500">{t.quickSales.discountsCard}</p>
                 <p className="font-bold text-sm text-red-600 tabular-nums">{formatCurrency(viewing.total_discount)}</p>
               </div>
               <div className="p-3 rounded-lg bg-blue-50 border border-blue-200">
-                <p className="text-slate-500">Grand Total</p>
+                <p className="text-slate-500">{t.bills.grandTotal}</p>
                 <p className="font-bold text-sm text-[#2563EB] tabular-nums">{formatCurrency(viewing.grand_total)}</p>
               </div>
             </div>
@@ -328,9 +331,10 @@ export default function QuickSalesPage() {
 
       <ConfirmDialog
         open={Boolean(cancelTarget)}
-        title="Cancel Quick Sale"
-        message="Cancel this Quick Sale record? Book stock quantities will be restored and earned author royalties will be reversed atomically."
-        confirmLabel="Cancel Sale"
+        title={t.quickSales.cancelTitle}
+        message={t.quickSales.cancelMessage}
+        confirmLabel={t.quickSales.cancelConfirm}
+        cancelLabel={t.common.cancel}
         loading={cancelling}
         onConfirm={handleCancel}
         onCancel={() => setCancelTarget(null)}

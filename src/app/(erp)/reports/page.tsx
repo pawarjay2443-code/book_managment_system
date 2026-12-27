@@ -18,6 +18,7 @@ import type {
   QuickSale,
   QuickSaleItem,
 } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { errorMessage, formatCurrencyPlain, formatDate, toInputDate } from "@/lib/format";
 import { downloadTableReportPdf } from "@/lib/pdf/report-pdf";
 import { exportToExcel } from "@/lib/export/excel";
@@ -93,11 +94,13 @@ interface UnifiedItemRow {
 }
 
 export default function ReportsPage() {
+  const { t } = useLanguage();
   const [reportId, setReportId] = useState<ReportId>("profit_loss");
   const [salesSource, setSalesSource] = useState<SalesSourceFilter>("all");
   const [startDate, setStartDate] = useState(format(startOfYear(new Date()), "yyyy-MM-dd"));
   const [endDate, setEndDate] = useState(toInputDate());
   const [loading, setLoading] = useState(true);
+  const [exportingPdf, setExportingPdf] = useState(false);
 
   const [books, setBooks] = useState<Book[]>([]);
   const [authors, setAuthors] = useState<Author[]>([]);
@@ -506,16 +509,23 @@ export default function ReportsPage() {
     }
   }, [reportId, salesSource, books, authors, parties, invoices, quickSales, royalties, payments, expenses, returns, unifiedSales, unifiedItems, inRange, matchesSource]);
 
-  const handleExportPdf = () => {
-    downloadTableReportPdf({
-      title: reportData.title,
-      subtitle: `${sourceLabelText} | ${formatDate(startDate)} to ${formatDate(endDate)}`,
-      headers: reportData.headers,
-      rows: reportData.rows,
-      summaryLines: reportData.summary,
-      filename: `${reportId}-${salesSource}-${startDate}-to-${endDate}`,
-    });
-    toast.success("PDF report downloaded");
+  const handleExportPdf = async () => {
+    setExportingPdf(true);
+    try {
+      await downloadTableReportPdf({
+        title: reportData.title,
+        subtitle: `${sourceLabelText} | Period: ${formatDate(startDate)} to ${formatDate(endDate)}`,
+        headers: reportData.headers,
+        rows: reportData.rows,
+        summaryLines: reportData.summary,
+        filename: `${reportId}-${salesSource}-${startDate}-to-${endDate}`,
+      });
+      toast.success("PDF report downloaded");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const handleExportExcel = () => {
@@ -533,17 +543,17 @@ export default function ReportsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Reports & Analytics"
-        description="Filter by sales source and date range across Regular Invoices and Quick Sales with zero double-counting."
+        title={t.reports.title}
+        description={t.reports.description}
         action={
           <>
             <Button variant="outline" onClick={handleExportExcel} disabled={loading}>
               <FileSpreadsheet className="h-4 w-4" />
-              Export Excel
+              {t.common.exportExcel}
             </Button>
-            <Button onClick={handleExportPdf} disabled={loading}>
+            <Button onClick={handleExportPdf} disabled={loading} loading={exportingPdf}>
               <Download className="h-4 w-4" />
-              Export PDF
+              {t.common.exportPdf}
             </Button>
           </>
         }
@@ -551,7 +561,7 @@ export default function ReportsPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
         <Card className="xl:col-span-1 h-fit">
-          <CardHeader title="Available Reports" action={<BarChart3 className="h-4 w-4 text-[#2563EB]" />} />
+          <CardHeader title={t.reports.availableReports} action={<BarChart3 className="h-4 w-4 text-[#2563EB]" />} />
           <div className="p-2 space-y-0.5">
             {REPORT_LIST.map((r) => (
               <button
@@ -572,16 +582,16 @@ export default function ReportsPage() {
           <Card>
             <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Select
-                label="Sales Source Filter"
+                label={t.reports.salesSourceFilter}
                 value={salesSource}
                 onChange={(e) => setSalesSource(e.target.value as SalesSourceFilter)}
               >
-                <option value="all">All Sales (Invoices + Quick Sales)</option>
-                <option value="invoice">Regular Invoices Only</option>
-                <option value="quick_sale">Quick Sales Only</option>
+                <option value="all">{t.reports.allSales}</option>
+                <option value="invoice">{t.reports.invoicesOnly}</option>
+                <option value="quick_sale">{t.reports.quickSalesOnly}</option>
               </Select>
-              <Input label="From Date" type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-              <Input label="To Date" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              <Input label={t.common.fromDate} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <Input label={t.common.toDate} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </CardContent>
             <div className="px-5 pb-4 flex flex-wrap gap-3">
               {reportData.summary.map(([k, v]) => (

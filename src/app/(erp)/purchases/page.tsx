@@ -9,6 +9,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
 import { supplierSchema } from "@/lib/validators";
 import type { Book, PaymentMethod, PurchaseEntry, Supplier } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { errorMessage, formatCurrency, formatDate, formatNumber, toInputDate } from "@/lib/format";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -27,6 +28,7 @@ interface DraftPurchaseItem {
 }
 
 export default function PurchasesPage() {
+  const { t } = useLanguage();
   const [tab, setTab] = useState<"purchases" | "suppliers">("purchases");
   const [purchases, setPurchases] = useState<PurchaseEntry[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
@@ -175,17 +177,17 @@ export default function PurchasesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Purchase Management"
-        description="Log printing batches to automatically increase book stock and preserve actual batch printing costs."
+        title={t.purchases.title}
+        description={t.purchases.description}
         action={
           <>
             <Button variant="outline" onClick={() => setSupOpen(true)}>
               <Building2 className="h-4 w-4" />
-              Add Supplier
+              {t.purchases.addSupplier}
             </Button>
             <Button onClick={openNewPurchase} disabled={suppliers.length === 0 || books.length === 0}>
               <Plus className="h-4 w-4" />
-              New Purchase Batch
+              {t.purchases.newPurchase}
             </Button>
           </>
         }
@@ -197,26 +199,26 @@ export default function PurchasesPage() {
           onClick={() => setTab("purchases")}
           className={`px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer ${tab === "purchases" ? "bg-[#2563EB] text-white" : "text-slate-600 hover:bg-slate-50"}`}
         >
-          Purchase Batches ({purchases.length})
+          {t.purchases.tabBatches} ({purchases.length})
         </button>
         <button
           type="button"
           onClick={() => setTab("suppliers")}
           className={`px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer ${tab === "suppliers" ? "bg-[#2563EB] text-white" : "text-slate-600 hover:bg-slate-50"}`}
         >
-          Suppliers / Printers ({suppliers.length})
+          {t.purchases.tabSuppliers} ({suppliers.length})
         </button>
       </div>
 
       {loading ? (
-        <Card><LoadingState /></Card>
+        <Card><LoadingState label={t.common.loading} /></Card>
       ) : tab === "purchases" ? (
         <Card>
           {purchases.length === 0 ? (
             <EmptyState
               icon={ShoppingBag}
-              title="No printing purchases yet"
-              description="Add a supplier/printer first, then log your book printing batches to auto-increase stock."
+              title={t.purchases.emptyTitle}
+              description={t.purchases.emptyDesc}
             />
           ) : (
             <div className="overflow-x-auto">

@@ -114,30 +114,35 @@ export default function AuthorDetailPage() {
     }
   };
 
-  const exportStatement = () => {
+  const exportStatement = async () => {
     if (!author) return;
-    downloadTableReportPdf({
-      title: `Author Royalty Statement — ${author.name}`,
-      subtitle: `Default Royalty: ${author.default_royalty_percent}% | Generated on ${formatDate(new Date().toISOString())}`,
-      headers: ["Date", "Type", "Book", "Invoice", "Qty", "MRP", "Royalty %", "Amount"],
-      rows: royalties.map((r) => [
-        formatDate(r.transaction_date),
-        r.entry_type.toUpperCase(),
-        r.book?.title || "—",
-        r.invoice?.invoice_number || "—",
-        r.quantity,
-        `Rs. ${formatCurrencyPlain(r.mrp)}`,
-        `${Number(r.royalty_percent).toFixed(1)}%`,
-        `Rs. ${formatCurrencyPlain(r.royalty_amount)}`,
-      ]),
-      summaryLines: [
-        ["Total Sold", String(totalSold)],
-        ["Total Earned", `Rs. ${formatCurrencyPlain(totalEarned)}`],
-        ["Total Paid", `Rs. ${formatCurrencyPlain(totalPaid)}`],
-        ["Pending Balance", `Rs. ${formatCurrencyPlain(pending)}`],
-      ],
-      filename: `royalty-${author.name.toLowerCase().replace(/\s+/g, "-")}`,
-    });
+    try {
+      await downloadTableReportPdf({
+        title: `Author Royalty Statement — ${author.name}`,
+        subtitle: `Default Royalty: ${author.default_royalty_percent}%`,
+        headers: ["Date", "Type", "Book", "Invoice", "Qty", "MRP", "Royalty %", "Amount"],
+        rows: royalties.map((r) => [
+          formatDate(r.transaction_date),
+          r.entry_type.toUpperCase(),
+          r.book?.title || "—",
+          r.invoice?.invoice_number || "—",
+          r.quantity,
+          `Rs. ${formatCurrencyPlain(r.mrp)}`,
+          `${Number(r.royalty_percent).toFixed(1)}%`,
+          `Rs. ${formatCurrencyPlain(r.royalty_amount)}`,
+        ]),
+        summaryLines: [
+          ["Total Sold", String(totalSold)],
+          ["Total Earned", `Rs. ${formatCurrencyPlain(totalEarned)}`],
+          ["Total Paid", `Rs. ${formatCurrencyPlain(totalPaid)}`],
+          ["Pending Balance", `Rs. ${formatCurrencyPlain(pending)}`],
+        ],
+        filename: `royalty-${author.name.toLowerCase().replace(/\s+/g, "-")}`,
+      });
+      toast.success("PDF statement downloaded");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
   };
 
   if (loading) return <LoadingState label="Loading author royalty ledger..." />;

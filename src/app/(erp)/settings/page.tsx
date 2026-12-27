@@ -3,23 +3,27 @@
 import React, { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Save, Upload, Building2, Landmark, FileText, QrCode, ImageIcon } from "lucide-react";
+import { Save, Upload, Building2, Landmark, FileText, QrCode, ImageIcon, Languages } from "lucide-react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
 import { uploadPublicAsset } from "@/lib/supabase/storage";
 import { settingsSchema } from "@/lib/validators";
 import type { PublicationSettings } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
+import type { AppLocale } from "@/lib/i18n/types";
 import { buildUpiUri, generateQrDataUrl } from "@/lib/qr";
 import { errorMessage } from "@/lib/format";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Input, Textarea } from "@/components/ui/FormControls";
+import { Input, Select, Textarea } from "@/components/ui/FormControls";
 import { LoadingState, PageHeader } from "@/components/ui/Feedback";
-import { z } from "zod";
 
 type SettingsFormValues = z.infer<typeof settingsSchema>;
 
 export default function SettingsPage() {
+  const { locale, t, setLanguage, savingLanguage } = useLanguage();
+  const [selectedLocale, setSelectedLocale] = useState<AppLocale>(locale);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
@@ -28,6 +32,10 @@ export default function SettingsPage() {
   const [qrCodeUrl, setQrCodeUrl] = useState<string | null>(null);
   const [previewQr, setPreviewQr] = useState<string | null>(null);
   const [nextSeq, setNextSeq] = useState(1);
+
+  useEffect(() => {
+    setSelectedLocale(locale);
+  }, [locale]);
 
   const form = useForm<SettingsFormValues>({
     resolver: zodResolver(settingsSchema),
@@ -133,10 +141,7 @@ export default function SettingsPage() {
     };
   }, [watchedUpi, watchedHolder, watchedPubName]);
 
-  const handleUpload = async (
-    field: "logo" | "signature" | "qr",
-    file: File | undefined
-  ) => {
+  const handleUpload = async (field: "logo" | "signature" | "qr", file: File | undefined) => {
     if (!file) return;
     setUploadingField(field);
     try {
@@ -144,12 +149,16 @@ export default function SettingsPage() {
       if (field === "logo") setLogoUrl(publicUrl);
       if (field === "signature") setSignatureUrl(publicUrl);
       if (field === "qr") setQrCodeUrl(publicUrl);
-      toast.success("Image uploaded. Click Save Settings to apply.");
+      toast.success(t.common.saveChanges);
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
       setUploadingField(null);
     }
+  };
+
+  const handleSaveLanguage = async () => {
+    await setLanguage(selectedLocale, true);
   };
 
   const onSubmit = async (values: SettingsFormValues) => {
@@ -169,7 +178,10 @@ export default function SettingsPage() {
           { onConflict: "id" }
         );
       if (error) throw error;
-      toast.success("Publication settings saved successfully");
+      if (selectedLocale !== locale) {
+        await setLanguage(selectedLocale, true);
+      }
+      toast.success(t.settings.savedSuccess);
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -177,7 +189,7 @@ export default function SettingsPage() {
     }
   };
 
-  if (loading) return <LoadingState label="Loading publication settings..." />;
+  if (loading) return <LoadingState label={t.settings.loading} />;
 
   const previewInvoiceNum = (form.watch("invoice_number_format") || "{PREFIX}-{YYYY}-{SEQ}")
     .replace("{PREFIX}", form.watch("invoice_prefix") || "LP")
@@ -187,39 +199,74 @@ export default function SettingsPage() {
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
       <PageHeader
-        title="Settings"
-        description="Configure publication profile, logo, bank details, dynamic UPI QR, GST, and invoice defaults."
+        title={t.settings.title}
+        description={t.settings.description}
         action={
           <Button type="submit" loading={saving}>
             <Save className="h-4 w-4" />
-            Save Settings
+            {t.common.saveChanges}
           </Button>
         }
       />
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div className="xl:col-span-2 space-y-6">
+          {/* Dedicated Language Settings Section */}
+          <Card>
+            <CardHeader
+              title={t.settings.languageSectionTitle}
+              description={t.settings.languageSectionDesc}
+              action={<Languages className="h-4 w-4 text-[#2563EB]" />}
+            />
+            <CardContent className="flex flex-col sm:flex-row sm:items-end gap-4">
+              <div className="flex-1 max-w-sm">
+                <Select
+                  label={t.settings.languagePreference}
+                  value={selectedLocale}
+                  onChange={(e) => setSelectedLocale(e.target.value as AppLocale)}
+                >
+                  <option value="en">English</option>
+                  <option value="mr">मराठी (Marathi)</option>
+                </Select>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                loading={savingLanguage}
+                onClick={handleSaveLanguage}
+              >
+                <Save className="h-4 w-4" />
+                {t.common.saveChanges}
+              </Button>
+            </CardContent>
+          </Card>
+
           {/* Publication Profile */}
           <Card>
             <CardHeader
-              title="Publication Profile"
-              description="Printed prominently on the header of every invoice and report."
+              title={t.settings.publicationProfile}
+              description={t.settings.publicationProfileDesc}
               action={<Building2 className="h-4 w-4 text-[#2563EB]" />}
             />
             <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Input
-                label="Publication Name"
+                label={t.settings.publicationName}
                 required
                 {...form.register("publication_name")}
                 error={form.formState.errors.publication_name?.message}
               />
-              <Input label="Tagline" {...form.register("tagline")} placeholder="Books & Educational Publishing" />
-              <Input label="Mobile Number" {...form.register("mobile")} placeholder="+91 98XXXXXXXX" />
-              <Input label="Email Address" type="email" {...form.register("email")} error={form.formState.errors.email?.message} />
-              <Input label="Website" {...form.register("website")} placeholder="https://lalitpublication.com" />
-              <Input label="GST Number (Optional)" {...form.register("gst_number")} placeholder="27XXXXX1234X1Z5" />
+              <Input label={t.settings.tagline} {...form.register("tagline")} />
+              <Input label={t.settings.mobile} {...form.register("mobile")} />
+              <Input
+                label={t.settings.email}
+                type="email"
+                {...form.register("email")}
+                error={form.formState.errors.email?.message}
+              />
+              <Input label={t.settings.website} {...form.register("website")} />
+              <Input label={t.settings.gstNumber} {...form.register("gst_number")} />
               <div className="sm:col-span-2">
-                <Textarea label="Full Address" {...form.register("address")} placeholder="Street, City, State, PIN" />
+                <Textarea label={t.settings.fullAddress} {...form.register("address")} />
               </div>
             </CardContent>
           </Card>
@@ -227,21 +274,20 @@ export default function SettingsPage() {
           {/* Bank & UPI Details */}
           <Card>
             <CardHeader
-              title="Bank & UPI Details"
-              description="Shown in the invoice footer for customer bank transfers & dynamic UPI QR codes."
+              title={t.settings.bankUpiTitle}
+              description={t.settings.bankUpiDesc}
               action={<Landmark className="h-4 w-4 text-[#2563EB]" />}
             />
             <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <Input label="Bank Name" {...form.register("bank_name")} placeholder="State Bank of India" />
-              <Input label="Account Holder Name" {...form.register("account_holder_name")} />
-              <Input label="Account Number" {...form.register("account_number")} />
-              <Input label="IFSC Code" {...form.register("ifsc_code")} placeholder="SBIN0000000" />
+              <Input label={t.settings.bankName} {...form.register("bank_name")} />
+              <Input label={t.settings.accountHolderName} {...form.register("account_holder_name")} />
+              <Input label={t.settings.accountNumber} {...form.register("account_number")} />
+              <Input label={t.settings.ifscCode} {...form.register("ifsc_code")} />
               <div className="sm:col-span-2">
                 <Input
-                  label="UPI ID (for Dynamic QR Code)"
+                  label={t.settings.upiId}
                   {...form.register("upi_id")}
-                  placeholder="lalitpublication@upi"
-                  hint="When configured, every invoice automatically generates a scannable UPI QR pre-filled with the exact balance due."
+                  hint={t.settings.upiHint}
                 />
               </div>
             </CardContent>
@@ -250,25 +296,21 @@ export default function SettingsPage() {
           {/* Invoice & Billing Defaults */}
           <Card>
             <CardHeader
-              title="Invoice, Tax & Business Defaults"
-              description="Control automatic invoice numbering, optional GST, and default royalty/discount."
+              title={t.settings.invoiceDefaultsTitle}
+              description={t.settings.invoiceDefaultsDesc}
               action={<FileText className="h-4 w-4 text-[#2563EB]" />}
             />
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <Input label={t.settings.invoicePrefix} required {...form.register("invoice_prefix")} />
                 <Input
-                  label="Invoice Prefix"
-                  required
-                  {...form.register("invoice_prefix")}
-                />
-                <Input
-                  label="Number Format"
+                  label={t.settings.numberFormat}
                   required
                   {...form.register("invoice_number_format")}
-                  hint={`Next: ${previewInvoiceNum}`}
+                  hint={previewInvoiceNum}
                 />
                 <Input
-                  label="Low Stock Alert Threshold"
+                  label={t.settings.lowStockThreshold}
                   type="number"
                   min={0}
                   {...form.register("low_stock_threshold")}
@@ -277,7 +319,7 @@ export default function SettingsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
                 <Input
-                  label="Default Discount (%)"
+                  label={t.settings.defaultDiscount}
                   type="number"
                   step="0.01"
                   min={0}
@@ -285,7 +327,7 @@ export default function SettingsPage() {
                   {...form.register("default_discount_percent")}
                 />
                 <Input
-                  label="Default Author Royalty (%)"
+                  label={t.settings.defaultRoyalty}
                   type="number"
                   step="0.01"
                   min={0}
@@ -299,7 +341,7 @@ export default function SettingsPage() {
                       className="h-4 w-4 rounded accent-[#2563EB]"
                       {...form.register("gst_enabled")}
                     />
-                    <span className="text-xs font-medium text-slate-800">Enable GST on Bills</span>
+                    <span className="text-xs font-medium text-slate-800">{t.settings.enableGst}</span>
                   </label>
                 </div>
               </div>
@@ -307,7 +349,7 @@ export default function SettingsPage() {
               {watchedGstEnabled && (
                 <div className="max-w-xs">
                   <Input
-                    label="Default GST Percentage (%)"
+                    label={t.settings.defaultGstPercent}
                     type="number"
                     step="0.01"
                     min={0}
@@ -317,37 +359,29 @@ export default function SettingsPage() {
                 </div>
               )}
 
-              <Textarea
-                label="Default Payment Terms & Conditions"
-                {...form.register("default_payment_terms")}
-              />
-              <Input
-                label="Invoice Footer Message"
-                {...form.register("invoice_footer")}
-                placeholder="Thank you for your business with Lalit Publication!"
-              />
+              <Textarea label={t.settings.defaultTerms} {...form.register("default_payment_terms")} />
+              <Input label={t.settings.invoiceFooter} {...form.register("invoice_footer")} />
             </CardContent>
           </Card>
         </div>
 
-        {/* Right column: Brand Assets & QR Preview */}
+        {/* Brand Assets & QR Preview */}
         <div className="space-y-6">
           <Card>
             <CardHeader
-              title="Logo & Authorized Signature"
-              description="Stored securely in Supabase Storage."
+              title={t.settings.assetsTitle}
+              description={t.settings.assetsDesc}
               action={<ImageIcon className="h-4 w-4 text-[#2563EB]" />}
             />
             <CardContent className="space-y-5">
-              {/* Logo */}
               <div>
-                <p className="text-xs font-medium text-slate-700 mb-2">Publication Logo</p>
+                <p className="text-xs font-medium text-slate-700 mb-2">{t.settings.logoLabel}</p>
                 <div className="flex items-center gap-4 p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
                   {logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={logoUrl}
-                      alt="Publication Logo"
+                      alt={t.settings.logoLabel}
                       className="h-16 w-16 rounded-lg object-contain bg-white border border-slate-200 p-1"
                     />
                   ) : (
@@ -357,7 +391,7 @@ export default function SettingsPage() {
                   )}
                   <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
                     <Upload className="h-3.5 w-3.5" />
-                    {uploadingField === "logo" ? "Uploading..." : "Upload Logo"}
+                    {uploadingField === "logo" ? t.settings.uploading : t.settings.uploadLogo}
                     <input
                       type="file"
                       accept="image/*"
@@ -368,25 +402,24 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              {/* Signature */}
               <div>
-                <p className="text-xs font-medium text-slate-700 mb-2">Authorized Signature Image</p>
+                <p className="text-xs font-medium text-slate-700 mb-2">{t.settings.signatureLabel}</p>
                 <div className="flex items-center gap-4 p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
                   {signatureUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={signatureUrl}
-                      alt="Signature"
+                      alt={t.settings.signatureLabel}
                       className="h-14 w-28 rounded-lg object-contain bg-white border border-slate-200 p-1"
                     />
                   ) : (
                     <div className="h-14 w-28 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-[11px] text-slate-400">
-                      No signature
+                      —
                     </div>
                   )}
                   <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
                     <Upload className="h-3.5 w-3.5" />
-                    {uploadingField === "signature" ? "Uploading..." : "Upload Sign"}
+                    {uploadingField === "signature" ? t.settings.uploading : t.settings.uploadSign}
                     <input
                       type="file"
                       accept="image/*"
@@ -397,15 +430,14 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              {/* Optional static QR */}
               <div>
-                <p className="text-xs font-medium text-slate-700 mb-2">Fallback Static QR (Optional)</p>
+                <p className="text-xs font-medium text-slate-700 mb-2">{t.settings.staticQrLabel}</p>
                 <div className="flex items-center gap-4 p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
                   {qrCodeUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={qrCodeUrl}
-                      alt="Static QR"
+                      alt={t.settings.staticQrLabel}
                       className="h-16 w-16 rounded-lg object-contain bg-white border border-slate-200 p-1"
                     />
                   ) : (
@@ -415,7 +447,7 @@ export default function SettingsPage() {
                   )}
                   <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
                     <Upload className="h-3.5 w-3.5" />
-                    {uploadingField === "qr" ? "Uploading..." : "Upload QR"}
+                    {uploadingField === "qr" ? t.settings.uploading : t.settings.uploadQr}
                     <input
                       type="file"
                       accept="image/*"
@@ -430,8 +462,8 @@ export default function SettingsPage() {
 
           <Card>
             <CardHeader
-              title="Dynamic UPI QR Preview"
-              description="Live preview generated from your UPI ID."
+              title={t.settings.qrPreviewTitle}
+              description={t.settings.qrPreviewDesc}
             />
             <CardContent className="flex flex-col items-center text-center py-6">
               {previewQr ? (
@@ -439,18 +471,15 @@ export default function SettingsPage() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={previewQr}
-                    alt="Dynamic UPI QR Preview"
+                    alt={t.settings.qrPreviewTitle}
                     className="h-44 w-44 rounded-xl border border-slate-200 p-2 bg-white"
                   />
                   <p className="text-xs font-medium text-slate-900 mt-3">{watchedUpi}</p>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    Invoice QR auto-fills exact balance due
-                  </p>
                 </>
               ) : (
                 <div className="py-6 text-slate-400">
                   <QrCode className="h-12 w-12 mx-auto mb-2 opacity-40" />
-                  <p className="text-xs">Enter a UPI ID to preview dynamic QR code</p>
+                  <p className="text-xs">{t.settings.qrEmpty}</p>
                 </div>
               )}
             </CardContent>

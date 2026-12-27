@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { Book, PaymentMethod, QuickSale, QuickSaleItem } from "@/lib/types";
 import { round2 } from "@/lib/calculations";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { errorMessage, formatCurrency, formatNumber, toInputDate } from "@/lib/format";
 import { Card, CardContent, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -29,6 +30,7 @@ interface DraftQuickSaleItem {
 }
 
 export default function QuickSaleForm() {
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editId = searchParams.get("edit");
@@ -230,7 +232,7 @@ export default function QuickSaleForm() {
           p_items: payload,
         });
         if (error) throw error;
-        toast.success("Quick Sale updated. Stock and royalties recalculated.");
+        toast.success(t.quickSales.updatedMsg);
       } else {
         const { error } = await supabase.rpc("create_quick_sale_atomic", {
           p_sale_date: saleDate,
@@ -240,7 +242,7 @@ export default function QuickSaleForm() {
           p_items: payload,
         });
         if (error) throw error;
-        toast.success("Quick Sale saved! Stock deducted and author royalty recorded.");
+        toast.success(t.quickSales.savedMsg);
       }
       router.push("/quick-sales");
     } catch (err) {
@@ -250,76 +252,74 @@ export default function QuickSaleForm() {
     }
   };
 
-  if (loading) return <LoadingState label="Loading Quick Sale entry..." />;
+  if (loading) return <LoadingState label={t.common.loading} />;
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
       <PageHeader
-        title={editId ? "Edit Quick Sale" : "Quick Sale Entry"}
-        description="Record direct book sales without generating a formal invoice or PDF. Stock & MRP-based royalties update atomically."
+        title={editId ? t.quickSales.editTitle : t.quickSales.entryTitle}
+        description={t.quickSales.entryDesc}
         action={
           <>
             <Link href="/quick-sales">
               <Button type="button" variant="outline">
                 <ArrowLeft className="h-4 w-4" />
-                Quick Sale History
+                {t.quickSales.historyTitle}
               </Button>
             </Link>
             <Button type="submit" loading={saving}>
               <Save className="h-4 w-4" />
-              {editId ? "Update Quick Sale" : "Save Quick Sale"}
+              {editId ? t.quickSales.updateBtn : t.quickSales.saveBtn}
             </Button>
           </>
         }
       />
 
       <Card>
-        <CardHeader title="Sale Information" />
+        <CardHeader title={t.quickSales.saleInfo} />
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Input
-            label="Sale Date"
+            label={t.quickSales.saleDate}
             type="date"
             required
             value={saleDate}
             onChange={(e) => setSaleDate(e.target.value)}
           />
           <Select
-            label="Payment Method (Optional)"
+            label={t.quickSales.paymentOptional}
             value={paymentMethod}
             onChange={(e) => setPaymentMethod(e.target.value as "" | PaymentMethod)}
           >
-            <option value="">— Not Specified —</option>
-            <option value="cash">Cash</option>
-            <option value="upi">UPI</option>
-            <option value="bank_transfer">Bank Transfer</option>
-            <option value="cheque">Cheque</option>
+            <option value="">— {t.quickSales.notSpecified} —</option>
+            <option value="cash">{t.paymentMethods.cash}</option>
+            <option value="upi">{t.paymentMethods.upi}</option>
+            <option value="bank_transfer">{t.paymentMethods.bank_transfer}</option>
+            <option value="cheque">{t.paymentMethods.cheque}</option>
           </Select>
           <Input
-            label="Internal Ref # (Optional)"
+            label={t.quickSales.internalRef}
             value={saleNumber}
             onChange={(e) => setSaleNumber(e.target.value)}
-            placeholder="Optional note / ref"
           />
           <Input
-            label="Notes (Optional)"
+            label={`${t.common.notes} (${t.common.optional})`}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Counter sale, walk-in..."
           />
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader
-          title="Select Books"
-          description="Books come directly from Book Management. Title, author, and original MRP auto-populate."
+          title={t.quickSales.selectBooks}
+          description={t.quickSales.selectBooksDesc}
           action={
             <select
               value={selectedBookId}
               onChange={(e) => addBook(e.target.value)}
               className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#2563EB] w-full sm:w-80"
             >
-              <option value="">+ Select a Book from Catalog...</option>
+              <option value="">{t.quickSales.selectBookPlaceholder}</option>
               {books.map((b) => {
                 const avail = Number(b.current_stock) + (editId ? origQtyByBook.get(b.id) || 0 : 0);
                 return (
@@ -337,24 +337,22 @@ export default function QuickSaleForm() {
             <div className="h-12 w-12 rounded-2xl bg-blue-50 text-[#2563EB] flex items-center justify-center mx-auto mb-3">
               <Zap className="h-6 w-6" />
             </div>
-            <p className="text-sm font-semibold text-slate-900">No books added yet</p>
-            <p className="text-xs text-slate-500 mt-1">
-              Choose one or more books from the dropdown above to record a Quick Sale.
-            </p>
+            <p className="text-sm font-semibold text-slate-900">{t.quickSales.noBooksTitle}</p>
+            <p className="text-xs text-slate-500 mt-1">{t.quickSales.noBooksDesc}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-left text-[11px] font-semibold uppercase text-slate-500">
-                  <th className="px-4 py-3 min-w-[210px]">Book Title / Author</th>
-                  <th className="px-3 py-3 text-center">Stock</th>
-                  <th className="px-3 py-3 text-right">Original MRP</th>
-                  <th className="px-3 py-3 text-center w-22">Qty</th>
-                  <th className="px-3 py-3 text-right w-24">Discount %</th>
-                  <th className="px-3 py-3 text-right">Discount Amt</th>
-                  <th className="px-3 py-3 text-right w-28">Final Selling Price</th>
-                  <th className="px-3 py-3 text-right">Total Amount</th>
+                  <th className="px-4 py-3 min-w-[210px]">{t.quickSales.colBookAuthor}</th>
+                  <th className="px-3 py-3 text-center">{t.quickSales.colStock}</th>
+                  <th className="px-3 py-3 text-right">{t.quickSales.colMrp}</th>
+                  <th className="px-3 py-3 text-center w-22">{t.quickSales.colQty}</th>
+                  <th className="px-3 py-3 text-right w-24">{t.quickSales.colDiscPct}</th>
+                  <th className="px-3 py-3 text-right">{t.quickSales.colDiscAmt}</th>
+                  <th className="px-3 py-3 text-right w-28">{t.quickSales.colFinalPrice}</th>
+                  <th className="px-3 py-3 text-right">{t.quickSales.colTotal}</th>
                   <th className="px-3 py-3 w-12"></th>
                 </tr>
               </thead>
@@ -431,19 +429,19 @@ export default function QuickSaleForm() {
         <div className="lg:col-span-2 p-4 rounded-xl bg-blue-50/70 border border-blue-200 h-fit">
           <div className="flex items-center gap-2 text-xs font-semibold text-[#2563EB] mb-2">
             <Info className="h-4 w-4" />
-            Internal Profit &amp; Royalty Preview (No Invoice Number / No PDF)
+            {t.quickSales.previewTitle}
           </div>
           <div className="grid grid-cols-3 gap-3 text-xs">
             <div>
-              <p className="text-slate-500">Printing Cost</p>
+              <p className="text-slate-500">{t.dashboard.printingCost}</p>
               <p className="font-bold text-slate-900 mt-0.5 tabular-nums">{formatCurrency(computed.totalPrintCost)}</p>
             </div>
             <div>
-              <p className="text-slate-500">Author Royalty (on MRP)</p>
+              <p className="text-slate-500">{t.dashboard.authorRoyalty}</p>
               <p className="font-bold text-[#2563EB] mt-0.5 tabular-nums">{formatCurrency(computed.totalRoyalty)}</p>
             </div>
             <div>
-              <p className="text-slate-500">Est. Profit (before exp.)</p>
+              <p className="text-slate-500">{t.dashboard.bookSalesNetProfit}</p>
               <p className="font-bold text-emerald-700 mt-0.5 tabular-nums">
                 {formatCurrency(computed.grandTotal - computed.totalPrintCost - computed.totalRoyalty)}
               </p>
@@ -454,20 +452,20 @@ export default function QuickSaleForm() {
         <Card>
           <CardContent className="space-y-2.5 text-sm">
             <div className="flex justify-between text-slate-600">
-              <span>Subtotal (MRP)</span>
+              <span>{t.common.subtotal}</span>
               <span className="tabular-nums font-medium">{formatCurrency(computed.subtotal)}</span>
             </div>
             <div className="flex justify-between text-slate-600">
-              <span>Total Discount</span>
+              <span>{t.quickSales.discountsCard}</span>
               <span className="tabular-nums text-red-600">- {formatCurrency(computed.totalDiscount)}</span>
             </div>
             <div className="pt-2.5 border-t border-slate-200 flex justify-between items-center">
-              <span className="font-bold text-slate-900">Total Amount</span>
+              <span className="font-bold text-slate-900">{t.quickSales.colTotal}</span>
               <span className="text-lg font-bold text-[#2563EB] tabular-nums">{formatCurrency(computed.grandTotal)}</span>
             </div>
             <Button type="submit" className="w-full mt-2" size="lg" loading={saving}>
               <Plus className="h-4 w-4" />
-              {editId ? "Update Quick Sale" : "Save Quick Sale"}
+              {editId ? t.quickSales.updateBtn : t.quickSales.saveBtn}
             </Button>
           </CardContent>
         </Card>

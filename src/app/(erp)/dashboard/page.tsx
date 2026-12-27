@@ -19,6 +19,7 @@ import {
   Zap,
   ReceiptText,
   Percent,
+  Coins,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -35,7 +36,17 @@ import {
 import { format, subMonths, startOfMonth } from "date-fns";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
-import type { AuthorRoyalty, Book, BookReturn, Expense, Invoice, Payment, QuickSale } from "@/lib/types";
+import type {
+  AuthorRoyalty,
+  Book,
+  BookReturn,
+  Expense,
+  Invoice,
+  OtherIncome,
+  Payment,
+  QuickSale,
+} from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import {
   errorMessage,
   formatCurrency,
@@ -51,9 +62,11 @@ import { Badge, paymentStatusBadge } from "@/components/ui/Badge";
 import { LoadingState, PageHeader } from "@/components/ui/Feedback";
 
 export default function DashboardPage() {
+  const { t } = useLanguage();
   const [books, setBooks] = useState<Book[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [quickSales, setQuickSales] = useState<QuickSale[]>([]);
+  const [otherIncomes, setOtherIncomes] = useState<OtherIncome[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [royalties, setRoyalties] = useState<AuthorRoyalty[]>([]);
   const [returns, setReturns] = useState<BookReturn[]>([]);
@@ -65,10 +78,11 @@ export default function DashboardPage() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const [bRes, iRes, qsRes, eRes, rRes, retRes, payRes, pCountRes] = await Promise.all([
+      const [bRes, iRes, qsRes, oiRes, eRes, rRes, retRes, payRes, pCountRes] = await Promise.all([
         supabase.from("books").select("*, author:authors(name)").order("total_sold", { ascending: false }),
         supabase.from("invoices").select("*").order("invoice_date", { ascending: false }).order("created_at", { ascending: false }),
         supabase.from("quick_sales").select("*").order("sale_date", { ascending: false }),
+        supabase.from("other_income").select("id, amount, income_date"),
         supabase.from("expenses").select("*").order("expense_date", { ascending: false }),
         supabase.from("author_royalties").select("*"),
         supabase.from("book_returns").select("*").eq("status", "verified"),
@@ -84,6 +98,7 @@ export default function DashboardPage() {
       setBooks((bRes.data as Book[]) || []);
       setInvoices((iRes.data as Invoice[]) || []);
       setQuickSales((qsRes.data as QuickSale[]) || []);
+      setOtherIncomes((oiRes.data as OtherIncome[]) || []);
       setExpenses((eRes.data as Expense[]) || []);
       setRoyalties((rRes.data as AuthorRoyalty[]) || []);
       setReturns((retRes.data as BookReturn[]) || []);
@@ -127,6 +142,7 @@ export default function DashboardPage() {
     const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
     const netProfit = totalRevenue - printingCost - authorRoyalty - totalExpenses;
     const pendingPayments = confInvoices.reduce((s, i) => s + Number(i.balance_amount || 0), 0);
+    const totalOtherIncome = otherIncomes.reduce((s, o) => s + Number(o.amount || 0), 0);
 
     return {
       totalBooks,
@@ -142,8 +158,9 @@ export default function DashboardPage() {
       netProfit,
       pendingPayments,
       totalParties: partiesCount,
+      totalOtherIncome,
     };
-  }, [books, invoices, quickSales, expenses, royalties, returns, partiesCount]);
+  }, [books, invoices, quickSales, otherIncomes, expenses, royalties, returns, partiesCount]);
 
   // Last 6 months combined chart data (Invoices + Quick Sales kept separately identifiable)
   const monthlyChartData = useMemo(() => {
@@ -199,25 +216,25 @@ export default function DashboardPage() {
   );
   const recentBills = useMemo(() => invoices.slice(0, 6), [invoices]);
 
-  if (loading) return <LoadingState label="Calculating live business metrics..." />;
+  if (loading) return <LoadingState label={t.dashboard.loading} />;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Dashboard"
-        description="Real-time overview combining Regular Invoice Sales and Quick Sales with zero double-counting."
+        title={t.dashboard.title}
+        description={t.dashboard.description}
         action={
           <>
             <Link href="/quick-sales/new">
               <Button variant="outline">
                 <Zap className="h-4 w-4" />
-                Quick Sale Entry
+                {t.nav.quickSales}
               </Button>
             </Link>
             <Link href="/billing/new">
               <Button>
                 <Plus className="h-4 w-4" />
-                Create New Bill
+                {t.nav.createNewBill}
               </Button>
             </Link>
           </>
@@ -226,28 +243,30 @@ export default function DashboardPage() {
 
       {/* Revenue Split */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Regular Invoice Sales" value={formatCurrencyCompact(stats.regularInvoiceSales)} icon={ReceiptText} subtext="Excl. GST, after returns" />
-        <StatCard label="Quick Sale Revenue" value={formatCurrencyCompact(stats.quickSaleRevenue)} icon={Zap} subtext="Direct sales (no invoice)" />
-        <StatCard label="Combined Total Revenue" value={formatCurrencyCompact(stats.totalRevenue)} icon={IndianRupee} highlight subtext="Invoices + Quick Sales" />
-        <StatCard label="Net Profit" value={formatCurrencyCompact(stats.netProfit)} icon={TrendingUp} subtext="After print, royalty & exp." />
+        <StatCard label={t.dashboard.regularInvoiceSales} value={formatCurrencyCompact(stats.regularInvoiceSales)} icon={ReceiptText} subtext={t.dashboard.regularInvoiceSub} />
+        <StatCard label={t.dashboard.quickSaleRevenue} value={formatCurrencyCompact(stats.quickSaleRevenue)} icon={Zap} subtext={t.dashboard.quickSaleSub} />
+        <StatCard label={t.dashboard.totalBookSales} value={formatCurrencyCompact(stats.totalRevenue)} icon={IndianRupee} highlight subtext={t.dashboard.totalBookSalesSub} />
+        <StatCard label={t.dashboard.bookSalesNetProfit} value={formatCurrencyCompact(stats.netProfit)} icon={TrendingUp} subtext={t.dashboard.netProfitSub} />
       </div>
 
-      {/* Business KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total Books" value={formatNumber(stats.totalBooks)} icon={BookOpen} />
-        <StatCard label="Total Stock" value={formatNumber(stats.totalStock)} icon={Boxes} subtext={`${lowStockBooks.length} low-stock alert(s)`} />
-        <StatCard label="Total Books Sold" value={formatNumber(stats.totalSold)} icon={ShoppingCart} subtext="Invoices + Quick Sales" />
-        <StatCard label="Total Discounts" value={formatCurrencyCompact(stats.totalDiscounts)} icon={Percent} subtext="Invoices + Quick Sales" />
-        <StatCard label="Printing Cost" value={formatCurrencyCompact(stats.printingCost)} icon={Printer} subtext="COGS of copies sold" />
-        <StatCard label="Author Royalty" value={formatCurrencyCompact(stats.authorRoyalty)} icon={PenTool} subtext="MRP-based ledger total" />
-        <StatCard label="Total Expenses" value={formatCurrencyCompact(stats.totalExpenses)} icon={CreditCard} subtext="Operating expenses" />
-        <StatCard label="Pending Payments" value={formatCurrencyCompact(stats.pendingPayments)} icon={Clock} subtext={`${formatNumber(stats.totalParties)} total parties`} />
+      {/* Business KPIs + Single Compact Other Income Card */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+        <StatCard label={t.dashboard.totalBooks} value={formatNumber(stats.totalBooks)} icon={BookOpen} />
+        <StatCard label={t.dashboard.totalStock} value={formatNumber(stats.totalStock)} icon={Boxes} subtext={`${lowStockBooks.length} ${t.dashboard.lowStockAlertsCount}`} />
+        <StatCard label={t.dashboard.totalBooksSold} value={formatNumber(stats.totalSold)} icon={ShoppingCart} subtext={t.dashboard.totalBookSalesSub} />
+        <StatCard label={t.dashboard.totalDiscounts} value={formatCurrencyCompact(stats.totalDiscounts)} icon={Percent} subtext={t.dashboard.totalBookSalesSub} />
+        <StatCard label={t.dashboard.otherIncome} value={formatCurrencyCompact(stats.totalOtherIncome)} icon={Coins} />
+        <StatCard label={t.dashboard.printingCost} value={formatCurrencyCompact(stats.printingCost)} icon={Printer} subtext={t.dashboard.printingCostSub} />
+        <StatCard label={t.dashboard.authorRoyalty} value={formatCurrencyCompact(stats.authorRoyalty)} icon={PenTool} subtext={t.dashboard.authorRoyaltySub} />
+        <StatCard label={t.dashboard.totalExpenses} value={formatCurrencyCompact(stats.totalExpenses)} icon={CreditCard} subtext={t.dashboard.totalExpensesSub} />
+        <StatCard label={t.dashboard.pendingPayments} value={formatCurrencyCompact(stats.pendingPayments)} icon={Clock} subtext={`${formatNumber(stats.totalParties)} ${t.dashboard.totalPartiesSuffix}`} />
+        <StatCard label={t.nav.parties} value={formatNumber(stats.totalParties)} icon={Users} />
       </div>
 
       {/* Charts */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <Card>
-          <CardHeader title="Monthly Sales Trend" description="Combined Regular Invoice Sales + Quick Sales (last 6 months)." />
+          <CardHeader title={t.dashboard.monthlySalesTrend} description={t.dashboard.monthlySalesDesc} />
           <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={monthlyChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -263,7 +282,7 @@ export default function DashboardPage() {
                 <Tooltip
                   formatter={(value, name) => [
                     formatCurrency(Number(value ?? 0)),
-                    name === "sales" ? "Total Revenue" : String(name),
+                    name === "sales" ? t.dashboard.totalBookSales : String(name),
                   ]}
                   contentStyle={{ borderRadius: 10, borderColor: "#E2E8F0", fontSize: 12 }}
                 />
@@ -274,7 +293,7 @@ export default function DashboardPage() {
         </Card>
 
         <Card>
-          <CardHeader title="Revenue vs Costs & Expenses" description="Combined revenue compared to printing, royalty & operating expenses." />
+          <CardHeader title={t.dashboard.revenueVsCosts} description={t.dashboard.revenueVsCostsDesc} />
           <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={monthlyChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
@@ -282,12 +301,12 @@ export default function DashboardPage() {
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#64748B" }} />
                 <YAxis tick={{ fontSize: 11, fill: "#64748B" }} tickFormatter={(v) => `₹${v >= 1000 ? Math.round(v / 1000) + "k" : v}`} />
                 <Tooltip
-                  formatter={(value, name) => [formatCurrency(Number(value ?? 0)), name === "sales" ? "Revenue" : "Costs & Expenses"]}
+                  formatter={(value, name) => [formatCurrency(Number(value ?? 0)), name === "sales" ? t.dashboard.chartRevenue : t.dashboard.chartCosts]}
                   contentStyle={{ borderRadius: 10, borderColor: "#E2E8F0", fontSize: 12 }}
                 />
                 <Legend wrapperStyle={{ fontSize: 12 }} />
-                <Bar dataKey="sales" name="Revenue" fill="#2563EB" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="costs" name="Costs & Expenses" fill="#94A3B8" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="sales" name={t.dashboard.chartRevenue} fill="#2563EB" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="costs" name={t.dashboard.chartCosts} fill="#94A3B8" radius={[4, 4, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -298,16 +317,16 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <Card>
           <CardHeader
-            title="Recent Bills"
+            title={t.dashboard.recentBills}
             action={
               <Link href="/bills" className="text-xs font-medium text-[#2563EB] hover:underline inline-flex items-center gap-1">
-                View all <ArrowRight className="h-3.5 w-3.5" />
+                {t.dashboard.viewAll} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             }
           />
           <div className="divide-y divide-slate-100">
             {recentBills.length === 0 ? (
-              <p className="p-8 text-center text-xs text-slate-500">No invoices created yet.</p>
+              <p className="p-8 text-center text-xs text-slate-500">{t.dashboard.noInvoicesYet}</p>
             ) : (
               recentBills.map((inv) => (
                 <Link
@@ -335,16 +354,16 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader
-            title="Top Selling Books"
+            title={t.dashboard.topSellingBooks}
             action={
               <Link href="/books" className="text-xs font-medium text-[#2563EB] hover:underline inline-flex items-center gap-1">
-                Catalog <ArrowRight className="h-3.5 w-3.5" />
+                {t.dashboard.catalog} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             }
           />
           <div className="divide-y divide-slate-100">
             {topSellingBooks.length === 0 ? (
-              <p className="p-8 text-center text-xs text-slate-500">Book sales will appear here once recorded.</p>
+              <p className="p-8 text-center text-xs text-slate-500">{t.dashboard.noBookSalesYet}</p>
             ) : (
               topSellingBooks.map((b) => (
                 <div key={b.id} className="px-5 py-3 flex items-center justify-between gap-3">
@@ -353,8 +372,8 @@ export default function DashboardPage() {
                     <p className="text-[11px] text-slate-500">{b.author?.name || "—"} • MRP: {formatCurrency(b.mrp)}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <p className="text-xs font-bold text-[#2563EB] tabular-nums">{formatNumber(b.total_sold)} sold</p>
-                    <p className="text-[11px] text-slate-500 tabular-nums">{formatNumber(b.current_stock)} in stock</p>
+                    <p className="text-xs font-bold text-[#2563EB] tabular-nums">{formatNumber(b.total_sold)} {t.dashboard.sold}</p>
+                    <p className="text-[11px] text-slate-500 tabular-nums">{formatNumber(b.current_stock)} {t.dashboard.inStock}</p>
                   </div>
                 </div>
               ))
@@ -364,16 +383,16 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader
-            title="Low Stock Alerts"
+            title={t.dashboard.lowStockAlerts}
             action={
               <Link href="/stock" className="text-xs font-medium text-[#2563EB] hover:underline inline-flex items-center gap-1">
-                Manage stock <ArrowRight className="h-3.5 w-3.5" />
+                {t.dashboard.manageStock} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             }
           />
           <div className="divide-y divide-slate-100">
             {lowStockBooks.length === 0 ? (
-              <p className="p-8 text-center text-xs text-emerald-700">All books have healthy stock levels.</p>
+              <p className="p-8 text-center text-xs text-emerald-700">{t.dashboard.healthyStockMsg}</p>
             ) : (
               lowStockBooks.map((b) => (
                 <div key={b.id} className="px-5 py-3 flex items-center justify-between gap-3">
@@ -381,11 +400,11 @@ export default function DashboardPage() {
                     <AlertTriangle className={`h-4 w-4 shrink-0 ${b.current_stock === 0 ? "text-red-500" : "text-amber-500"}`} />
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-slate-900 truncate">{b.title}</p>
-                      <p className="text-[11px] text-slate-500">Alert threshold: {b.low_stock_threshold}</p>
+                      <p className="text-[11px] text-slate-500">{t.settings.lowStockThreshold}: {b.low_stock_threshold}</p>
                     </div>
                   </div>
                   <Badge tone={b.current_stock === 0 ? "red" : "amber"}>
-                    {b.current_stock} left
+                    {b.current_stock} {t.dashboard.left}
                   </Badge>
                 </div>
               ))
@@ -395,16 +414,16 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader
-            title="Recent Payments"
+            title={t.dashboard.recentPayments}
             action={
               <Link href="/payments" className="text-xs font-medium text-[#2563EB] hover:underline inline-flex items-center gap-1">
-                All payments <ArrowRight className="h-3.5 w-3.5" />
+                {t.dashboard.allPayments} <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             }
           />
           <div className="divide-y divide-slate-100">
             {payments.length === 0 ? (
-              <p className="p-8 text-center text-xs text-slate-500">No payments recorded yet.</p>
+              <p className="p-8 text-center text-xs text-slate-500">{t.dashboard.noPaymentsYet}</p>
             ) : (
               payments.map((p) => {
                 const isIn = p.payment_type === "customer_receipt";

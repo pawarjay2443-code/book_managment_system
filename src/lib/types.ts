@@ -7,6 +7,15 @@ export type PurchaseStatus = "draft" | "confirmed" | "cancelled";
 export type PurchasePaymentStatus = "paid" | "partial" | "pending";
 export type PaymentType = "customer_receipt" | "author_royalty" | "supplier_payment";
 export type ExpenseCategory = "transport" | "packaging" | "marketing" | "courier" | "other";
+export type OtherIncomeSource =
+  | "instagram"
+  | "facebook"
+  | "youtube"
+  | "sponsorship"
+  | "affiliate_marketing"
+  | "online_promotion"
+  | "other";
+export type OtherIncomePaymentMethod = "upi" | "bank_transfer" | "cash" | "other";
 export type StockMovementType =
   | "opening"
   | "purchase"
@@ -27,6 +36,8 @@ export interface Profile {
   email: string;
   role: UserRole;
   is_active: boolean;
+  preferred_language?: "en" | "mr";
+  language_selected?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -348,4 +359,18 @@ export interface QuickSale {
   created_at: string;
   updated_at: string;
   items?: QuickSaleItem[];
+}
+
+export interface OtherIncome {
+  id: string;
+  title: string;
+  source: OtherIncomeSource;
+  custom_source: string;
+  amount: number;
+  income_date: string;
+  payment_method: OtherIncomePaymentMethod;
+  transaction_id: string;
+  description: string;
+  created_at: string;
+  updated_at: string;
 }

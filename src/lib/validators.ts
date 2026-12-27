@@ -55,6 +55,35 @@ export const expenseSchema = z.object({
   description: z.string(),
 });
 
+export const otherIncomeSchema = z
+  .object({
+    title: z.string().min(1, "Income title is required"),
+    source: z.enum([
+      "instagram",
+      "facebook",
+      "youtube",
+      "sponsorship",
+      "affiliate_marketing",
+      "online_promotion",
+      "other",
+    ]),
+    custom_source: z.string(),
+    amount: z.coerce.number().positive("Amount must be greater than 0"),
+    income_date: z.string().min(1, "Date is required"),
+    payment_method: z.enum(["upi", "bank_transfer", "cash", "other"]),
+    transaction_id: z.string(),
+    description: z.string(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.source === "other" && !data.custom_source.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["custom_source"],
+        message: "Please enter a custom source when Source is Other",
+      });
+    }
+  });
+
 export const settingsSchema = z.object({
   publication_name: z.string().min(1, "Publication name is required"),
   tagline: z.string(),

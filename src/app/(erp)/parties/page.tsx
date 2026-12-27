@@ -10,6 +10,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
 import { partySchema } from "@/lib/validators";
 import type { Invoice, Party, Payment } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { errorMessage, formatCurrency } from "@/lib/format";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -22,6 +23,7 @@ import { EmptyState, LoadingState, PageHeader, SearchInput } from "@/components/
 type PartyForm = z.infer<typeof partySchema>;
 
 export default function PartiesPage() {
+  const { t } = useLanguage();
   const [parties, setParties] = useState<Party[]>([]);
   const [invoices, setInvoices] = useState<Pick<Invoice, "party_id" | "grand_total" | "status">[]>([]);
   const [payments, setPayments] = useState<Pick<Payment, "party_id" | "amount">[]>([]);
@@ -180,12 +182,12 @@ export default function PartiesPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Party Management"
-        description="Track customers, bookstores, distributors, outstanding balances, and ledgers."
+        title={t.parties.title}
+        description={t.parties.description}
         action={
           <Button onClick={openAdd}>
             <Plus className="h-4 w-4" />
-            Add Party
+            {t.parties.addButton}
           </Button>
         }
       />
@@ -195,21 +197,21 @@ export default function PartiesPage() {
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search party by name, mobile, or GST..."
+            placeholder={t.parties.searchPlaceholder}
             className="sm:w-80"
           />
           <p className="text-xs text-slate-500">
-            {filtered.length} part{filtered.length === 1 ? "y" : "ies"}
+            {filtered.length} {t.common.records}
           </p>
         </div>
 
         {loading ? (
-          <LoadingState />
+          <LoadingState label={t.common.loading} />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={Users}
-            title="No parties found"
-            description="Add bookstores, schools, libraries, or retail customers to link invoices and ledgers."
+            title={t.parties.emptyTitle}
+            description={t.parties.emptyDesc}
             action={
               <Button onClick={openAdd}>
                 <Plus className="h-4 w-4" />

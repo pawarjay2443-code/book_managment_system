@@ -143,29 +143,34 @@ export default function PartyDetailPage() {
     }
   };
 
-  const handleDownloadPdf = () => {
+  const handleDownloadPdf = async () => {
     if (!party) return;
-    downloadTableReportPdf({
-      title: `Party Statement / Ledger — ${party.name}`,
-      subtitle: `${party.address || ""} ${party.gst_number ? `| GST: ${party.gst_number}` : ""}`,
-      headers: ["Date", "Type", "Reference", "Description", "Debit (Rs.)", "Credit (Rs.)", "Balance (Rs.)"],
-      rows: ledgerEntries.map((r) => [
-        formatDate(r.date),
-        r.type,
-        r.ref,
-        r.desc,
-        r.debit ? formatCurrencyPlain(r.debit) : "—",
-        r.credit ? formatCurrencyPlain(r.credit) : "—",
-        formatCurrencyPlain(r.balance),
-      ]),
-      summaryLines: [
-        ["Opening Balance", `Rs. ${formatCurrencyPlain(party.opening_balance)}`],
-        ["Total Purchases", `Rs. ${formatCurrencyPlain(totalPurchases)}`],
-        ["Total Paid", `Rs. ${formatCurrencyPlain(totalPaid)}`],
-        ["Outstanding", `Rs. ${formatCurrencyPlain(outstanding)}`],
-      ],
-      filename: `party-ledger-${party.name.toLowerCase().replace(/\s+/g, "-")}`,
-    });
+    try {
+      await downloadTableReportPdf({
+        title: `Party Statement / Ledger — ${party.name}`,
+        subtitle: `${party.address || ""} ${party.gst_number ? `| GST: ${party.gst_number}` : ""}`.trim(),
+        headers: ["Date", "Type", "Reference", "Description", "Debit (Rs.)", "Credit (Rs.)", "Balance (Rs.)"],
+        rows: ledgerEntries.map((r) => [
+          formatDate(r.date),
+          r.type,
+          r.ref,
+          r.desc,
+          r.debit ? formatCurrencyPlain(r.debit) : "—",
+          r.credit ? formatCurrencyPlain(r.credit) : "—",
+          formatCurrencyPlain(r.balance),
+        ]),
+        summaryLines: [
+          ["Opening Balance", `Rs. ${formatCurrencyPlain(party.opening_balance)}`],
+          ["Total Purchases", `Rs. ${formatCurrencyPlain(totalPurchases)}`],
+          ["Total Paid", `Rs. ${formatCurrencyPlain(totalPaid)}`],
+          ["Outstanding", `Rs. ${formatCurrencyPlain(outstanding)}`],
+        ],
+        filename: `party-ledger-${party.name.toLowerCase().replace(/\s+/g, "-")}`,
+      });
+      toast.success("PDF statement downloaded");
+    } catch (err) {
+      toast.error(errorMessage(err));
+    }
   };
 
   const handleDownloadExcel = () => {

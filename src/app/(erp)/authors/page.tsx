@@ -10,6 +10,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
 import { authorSchema } from "@/lib/validators";
 import type { Author, AuthorRoyalty, Book, Payment } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { errorMessage, formatCurrency, formatNumber } from "@/lib/format";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -30,6 +31,7 @@ interface AuthorStats {
 }
 
 export default function AuthorsPage() {
+  const { t } = useLanguage();
   const [authors, setAuthors] = useState<Author[]>([]);
   const [books, setBooks] = useState<Pick<Book, "id" | "author_id" | "total_sold">[]>([]);
   const [royalties, setRoyalties] = useState<Pick<AuthorRoyalty, "author_id" | "royalty_amount" | "quantity">[]>([]);
@@ -193,12 +195,12 @@ export default function AuthorsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Author Management"
-        description="Manage authors, default royalty rates, MRP-based royalty earnings, and payout balances."
+        title={t.authors.title}
+        description={t.authors.description}
         action={
           <Button onClick={openAdd}>
             <Plus className="h-4 w-4" />
-            Add Author
+            {t.authors.addButton}
           </Button>
         }
       />
@@ -208,21 +210,21 @@ export default function AuthorsPage() {
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Search author by name, mobile, or email..."
+            placeholder={t.authors.searchPlaceholder}
             className="sm:w-80"
           />
           <p className="text-xs text-slate-500">
-            {filtered.length} author{filtered.length === 1 ? "" : "s"}
+            {filtered.length} {t.common.records}
           </p>
         </div>
 
         {loading ? (
-          <LoadingState />
+          <LoadingState label={t.common.loading} />
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={PenTool}
-            title="No authors found"
-            description="Add your first author before creating master book entries."
+            title={t.authors.emptyTitle}
+            description={t.authors.emptyDesc}
             action={
               <Button onClick={openAdd}>
                 <Plus className="h-4 w-4" />

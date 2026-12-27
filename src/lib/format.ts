@@ -57,8 +57,31 @@ export function paymentMethodLabel(method: string | null | undefined): string {
       return "Bank Transfer";
     case "cheque":
       return "Cheque";
+    case "other":
+      return "Other";
     default:
       return method ? method.replace(/_/g, " ") : "—";
+  }
+}
+
+export function otherIncomeSourceLabel(source: string, customSource?: string | null): string {
+  switch (source) {
+    case "instagram":
+      return "Instagram";
+    case "facebook":
+      return "Facebook";
+    case "youtube":
+      return "YouTube";
+    case "sponsorship":
+      return "Sponsorship";
+    case "affiliate_marketing":
+      return "Affiliate Marketing";
+    case "online_promotion":
+      return "Online Promotion";
+    case "other":
+      return customSource?.trim() ? customSource.trim() : "Other";
+    default:
+      return source;
   }
 }
 

@@ -5,6 +5,7 @@ import { Plus, Trash2, Wallet, ArrowDownLeft, ArrowUpRight, Clock } from "lucide
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { Author, Invoice, Party, Payment, PaymentMethod, PaymentType, PurchaseEntry, Supplier } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { errorMessage, formatCurrency, formatDate, paymentMethodLabel, toInputDate } from "@/lib/format";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +17,7 @@ import { StatCard } from "@/components/ui/StatCard";
 import { EmptyState, LoadingState, PageHeader, SearchInput } from "@/components/ui/Feedback";
 
 export default function PaymentsPage() {
+  const { t } = useLanguage();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [parties, setParties] = useState<Party[]>([]);
   const [authors, setAuthors] = useState<Author[]>([]);
@@ -161,45 +163,45 @@ export default function PaymentsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Payment Management"
-        description="Track customer receipts, partial & pending payments, author royalty payouts, and supplier payments."
+        title={t.payments.title}
+        description={t.payments.description}
         action={
           <Button onClick={() => setModalOpen(true)}>
             <Plus className="h-4 w-4" />
-            Record Payment
+            {t.payments.recordButton}
           </Button>
         }
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Customer Receipts" value={formatCurrency(totalReceived)} icon={ArrowDownLeft} />
-        <StatCard label="Pending Receivables" value={formatCurrency(totalReceivable)} icon={Clock} highlight={totalReceivable > 0} subtext={`${pendingInvoices.length} unpaid/partial bill(s)`} />
-        <StatCard label="Royalties Paid" value={formatCurrency(totalRoyaltyPaid)} icon={ArrowUpRight} />
-        <StatCard label="Supplier Payments" value={formatCurrency(totalSupplierPaid)} icon={Wallet} />
+        <StatCard label={t.payments.customerReceipts} value={formatCurrency(totalReceived)} icon={ArrowDownLeft} />
+        <StatCard label={t.payments.pendingReceivables} value={formatCurrency(totalReceivable)} icon={Clock} highlight={totalReceivable > 0} />
+        <StatCard label={t.payments.royaltiesPaid} value={formatCurrency(totalRoyaltyPaid)} icon={ArrowUpRight} />
+        <StatCard label={t.payments.supplierPayments} value={formatCurrency(totalSupplierPaid)} icon={Wallet} />
       </div>
 
       <Card>
         <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
-            <SearchInput value={search} onChange={setSearch} placeholder="Search payment #, party, reference..." className="sm:w-72" />
+            <SearchInput value={search} onChange={setSearch} placeholder={t.payments.searchPlaceholder} className="sm:w-72" />
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value as "all" | PaymentType)}
               className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg"
             >
-              <option value="all">All Payment Types</option>
-              <option value="customer_receipt">Customer Receipts</option>
-              <option value="author_royalty">Author Royalties</option>
-              <option value="supplier_payment">Supplier Payments</option>
+              <option value="all">{t.payments.allTypes}</option>
+              <option value="customer_receipt">{t.payments.customerReceipts}</option>
+              <option value="author_royalty">{t.payments.royaltiesPaid}</option>
+              <option value="supplier_payment">{t.payments.supplierPayments}</option>
             </select>
           </div>
-          <p className="text-xs text-slate-500">{filtered.length} record(s)</p>
+          <p className="text-xs text-slate-500">{filtered.length} {t.common.records}</p>
         </div>
 
         {loading ? (
-          <LoadingState />
+          <LoadingState label={t.common.loading} />
         ) : filtered.length === 0 ? (
-          <EmptyState icon={Wallet} title="No payments recorded" description="Record customer receipts, author royalty payouts, or printer payments here." />
+          <EmptyState icon={Wallet} title={t.payments.emptyTitle} description={t.payments.emptyDesc} />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

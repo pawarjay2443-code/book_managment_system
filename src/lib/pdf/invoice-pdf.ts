@@ -3,31 +3,7 @@ import autoTable from "jspdf-autotable";
 import type { Invoice, InvoiceItem, PublicationSettings } from "@/lib/types";
 import { formatCurrencyPlain, formatDate, numberToIndianWords, paymentMethodLabel } from "@/lib/format";
 import { buildUpiUri, generateQrDataUrl } from "@/lib/qr";
-
-async function loadImageAsDataUrl(url: string | null | undefined): Promise<{ dataUrl: string; format: "PNG" | "JPEG" } | null> {
-  if (!url) return null;
-  if (url.startsWith("data:image/")) {
-    return {
-      dataUrl: url,
-      format: url.includes("jpeg") || url.includes("jpg") ? "JPEG" : "PNG",
-    };
-  }
-  try {
-    const res = await fetch(url, { mode: "cors" });
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    const format = blob.type.includes("jpeg") || blob.type.includes("jpg") ? "JPEG" : "PNG";
-    const dataUrl = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onloadend = () => resolve(String(reader.result));
-      reader.onerror = reject;
-      reader.readAsDataURL(blob);
-    });
-    return { dataUrl, format };
-  } catch {
-    return null;
-  }
-}
+import { fitImageInBox, loadPdfImage } from "./image";
 
 export async function generateInvoicePdf(
   invoice: Invoice,
@@ -52,11 +28,13 @@ export async function generateInvoicePdf(
 
   // Header: Logo & Publication Details (Left) | Invoice Title (Right)
   let leftX = margin;
-  const logo = await loadImageAsDataUrl(settings.logo_url);
+  const logo = await loadPdfImage(settings.logo_url);
   if (logo) {
     try {
-      doc.addImage(logo.dataUrl, logo.format, margin, 11, 22, 22, undefined, "FAST");
-      leftX = margin + 26;
+      const fitted = fitImageInBox(logo, 28, 22);
+      const logoY = 11 + (22 - fitted.h) / 2;
+      doc.addImage(logo.dataUrl, logo.format, margin, logoY, fitted.w, fitted.h, undefined, "SLOW");
+      leftX = margin + fitted.w + 4;
     } catch {
       leftX = margin;
     }
@@ -365,7 +343,7 @@ export async function generateInvoicePdf(
     });
     qrDataUrl = await generateQrDataUrl(upiUri);
   } else if (settings.qr_code_url) {
-    const loadedQr = await loadImageAsDataUrl(settings.qr_code_url);
+    const loadedQr = await loadPdfImage(settings.qr_code_url);
     qrDataUrl = loadedQr?.dataUrl ?? null;
   }
 
@@ -402,10 +380,13 @@ export async function generateInvoicePdf(
 
   // Signature block on right
   const sigX = pageWidth - margin - 52;
-  const sigImg = await loadImageAsDataUrl(settings.signature_url);
+  const sigImg = await loadPdfImage(settings.signature_url);
   if (sigImg) {
     try {
-      doc.addImage(sigImg.dataUrl, sigImg.format, sigX + 6, bottomY + 3, 40, 14, undefined, "FAST");
+      const sigFitted = fitImageInBox(sigImg, 40, 14);
+      const sigDrawX = sigX + (52 - sigFitted.w) / 2;
+      const sigDrawY = bottomY + 3 + (14 - sigFitted.h);
+      doc.addImage(sigImg.dataUrl, sigImg.format, sigDrawX, sigDrawY, sigFitted.w, sigFitted.h, undefined, "FAST");
     } catch {
       // Ignore
     }

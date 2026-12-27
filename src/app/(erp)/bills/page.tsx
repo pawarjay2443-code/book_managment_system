@@ -6,6 +6,7 @@ import { Plus, Eye, Pencil, Copy, XCircle, ReceiptText } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { Invoice } from "@/lib/types";
+import { useLanguage } from "@/lib/i18n/LanguageContext";
 import { errorMessage, formatCurrency, formatDate } from "@/lib/format";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -14,6 +15,7 @@ import { Badge, docStatusBadge, paymentStatusBadge } from "@/components/ui/Badge
 import { EmptyState, LoadingState, PageHeader, SearchInput } from "@/components/ui/Feedback";
 
 export default function AllBillsPage() {
+  const { t } = useLanguage();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -81,13 +83,13 @@ export default function AllBillsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="All Bills"
-        description="Search, view, print, download PDF, edit, duplicate, or cancel invoices with automatic stock restoration."
+        title={t.bills.title}
+        description={t.bills.description}
         action={
           <Link href="/billing/new">
             <Button>
               <Plus className="h-4 w-4" />
-              Create New Bill
+              {t.bills.createTitle}
             </Button>
           </Link>
         }
@@ -99,7 +101,7 @@ export default function AllBillsPage() {
             <SearchInput
               value={search}
               onChange={setSearch}
-              placeholder="Search invoice #, party name, mobile..."
+              placeholder={t.bills.searchPlaceholder}
               className="sm:w-72"
             />
             <select
@@ -107,17 +109,17 @@ export default function AllBillsPage() {
               onChange={(e) => setStatusFilter(e.target.value)}
               className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
             >
-              <option value="all">All Statuses</option>
-              <option value="confirmed">Confirmed</option>
-              <option value="cancelled">Cancelled</option>
+              <option value="all">{t.bills.allStatuses}</option>
+              <option value="confirmed">{t.status.confirmed}</option>
+              <option value="cancelled">{t.status.cancelled}</option>
             </select>
             <select
               value={paymentFilter}
               onChange={(e) => setPaymentFilter(e.target.value)}
               className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
             >
-              <option value="all">All Payment States</option>
-              <option value="paid">Paid</option>
+              <option value="all">{t.bills.allPayments}</option>
+              <option value="paid">{t.status.paid}</option>
               <option value="partial">Partial</option>
               <option value="unpaid">Unpaid</option>
             </select>
