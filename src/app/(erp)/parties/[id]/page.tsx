@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import type { Invoice, Party, Payment, PaymentMethod } from "@/lib/types";
 import { errorMessage, formatCurrency, formatCurrencyPlain, formatDate, paymentMethodLabel, toInputDate } from "@/lib/format";
+import { usePublication } from "@/lib/settings/PublicationContext";
 import { downloadTableReportPdf } from "@/lib/pdf/report-pdf";
 import { exportToExcel } from "@/lib/export/excel";
 import { Card, CardHeader } from "@/components/ui/Card";
@@ -20,6 +21,7 @@ import { LoadingState, PageHeader } from "@/components/ui/Feedback";
 
 export default function PartyDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { publicationName, logoUrl } = usePublication();
   const [party, setParty] = useState<Party | null>(null);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
@@ -149,6 +151,8 @@ export default function PartyDetailPage() {
       await downloadTableReportPdf({
         title: `Party Statement / Ledger — ${party.name}`,
         subtitle: `${party.address || ""} ${party.gst_number ? `| GST: ${party.gst_number}` : ""}`.trim(),
+        publicationName,
+        logoUrl,
         headers: ["Date", "Type", "Reference", "Description", "Debit (Rs.)", "Credit (Rs.)", "Balance (Rs.)"],
         rows: ledgerEntries.map((r) => [
           formatDate(r.date),

@@ -16,6 +16,7 @@ import {
   paymentMethodLabel,
   toInputDate,
 } from "@/lib/format";
+import { usePublication } from "@/lib/settings/PublicationContext";
 import { downloadTableReportPdf } from "@/lib/pdf/report-pdf";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -27,6 +28,7 @@ import { LoadingState, PageHeader } from "@/components/ui/Feedback";
 
 export default function AuthorDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { publicationName, logoUrl } = usePublication();
   const [author, setAuthor] = useState<Author | null>(null);
   const [books, setBooks] = useState<Book[]>([]);
   const [royalties, setRoyalties] = useState<AuthorRoyalty[]>([]);
@@ -120,6 +122,8 @@ export default function AuthorDetailPage() {
       await downloadTableReportPdf({
         title: `Author Royalty Statement — ${author.name}`,
         subtitle: `Default Royalty: ${author.default_royalty_percent}%`,
+        publicationName,
+        logoUrl,
         headers: ["Date", "Type", "Book", "Invoice", "Qty", "MRP", "Royalty %", "Amount"],
         rows: royalties.map((r) => [
           formatDate(r.transaction_date),

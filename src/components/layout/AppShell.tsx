@@ -27,19 +27,23 @@ import {
 import { toast } from "sonner";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { usePublication } from "@/lib/settings/PublicationContext";
 import { LanguagePromptModal } from "@/components/i18n/LanguagePromptModal";
 import { cn } from "@/lib/format";
 
+function getInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return "PR";
+}
+
 export function AppShell({
-  publicationName,
-  logoUrl,
   userEmail,
   userName,
   userRole,
   children,
 }: {
-  publicationName: string;
-  logoUrl: string | null;
   userEmail: string;
   userName: string;
   userRole: string;
@@ -48,6 +52,7 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const { locale, t, setLanguage, savingLanguage } = useLanguage();
+  const { publicationName, logoUrl } = usePublication();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -104,7 +109,7 @@ export function AppShell({
             />
           ) : (
             <div className="h-9 w-9 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-sm shrink-0">
-              LP
+              {getInitials(publicationName)}
             </div>
           )}
           <div className="min-w-0">

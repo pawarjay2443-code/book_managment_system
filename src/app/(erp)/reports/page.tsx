@@ -19,6 +19,7 @@ import type {
   QuickSaleItem,
 } from "@/lib/types";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { usePublication } from "@/lib/settings/PublicationContext";
 import { errorMessage, formatCurrencyPlain, formatDate, toInputDate } from "@/lib/format";
 import { downloadTableReportPdf } from "@/lib/pdf/report-pdf";
 import { exportToExcel } from "@/lib/export/excel";
@@ -95,6 +96,7 @@ interface UnifiedItemRow {
 
 export default function ReportsPage() {
   const { t } = useLanguage();
+  const { publicationName, logoUrl } = usePublication();
   const [reportId, setReportId] = useState<ReportId>("profit_loss");
   const [salesSource, setSalesSource] = useState<SalesSourceFilter>("all");
   const [startDate, setStartDate] = useState(format(startOfYear(new Date()), "yyyy-MM-dd"));
@@ -515,6 +517,8 @@ export default function ReportsPage() {
       await downloadTableReportPdf({
         title: reportData.title,
         subtitle: `${sourceLabelText} | Period: ${formatDate(startDate)} to ${formatDate(endDate)}`,
+        publicationName,
+        logoUrl,
         headers: reportData.headers,
         rows: reportData.rows,
         summaryLines: reportData.summary,

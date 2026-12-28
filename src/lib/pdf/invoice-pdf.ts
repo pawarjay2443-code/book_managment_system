@@ -52,7 +52,7 @@ export async function generateInvoicePdf(
   doc.setTextColor(...navy);
   doc.setFont("helvetica", "bold");
   doc.setFontSize(17);
-  doc.text(settings.publication_name || "Lalit Publication", leftX, 17);
+  doc.text(settings.publication_name || "Publication", leftX, 17);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.5);
@@ -406,7 +406,7 @@ export async function generateInvoicePdf(
   doc.setTextColor(...muted);
   doc.setFontSize(7.2);
   doc.text(
-    settings.invoice_footer || "Thank you for your business with Lalit Publication!",
+    settings.invoice_footer || `Thank you for your business with ${settings.publication_name || "us"}!`,
     pageWidth / 2,
     doc.internal.pageSize.getHeight() - 8,
     { align: "center" }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Save, Upload, Building2, Landmark, FileText, QrCode, ImageIcon, Languages } from "lucide-react";
@@ -11,6 +12,7 @@ import { uploadPublicAsset } from "@/lib/supabase/storage";
 import { settingsSchema } from "@/lib/validators";
 import type { PublicationSettings } from "@/lib/types";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { usePublication } from "@/lib/settings/PublicationContext";
 import type { AppLocale } from "@/lib/i18n/types";
 import { buildUpiUri, generateQrDataUrl } from "@/lib/qr";
 import { errorMessage } from "@/lib/format";
@@ -22,7 +24,9 @@ import { LoadingState, PageHeader } from "@/components/ui/Feedback";
 type SettingsFormValues = z.infer<typeof settingsSchema>;
 
 export default function SettingsPage() {
+  const router = useRouter();
   const { locale, t, setLanguage, savingLanguage } = useLanguage();
+  const { updateBranding } = usePublication();
   const [selectedLocale, setSelectedLocale] = useState<AppLocale>(locale);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -40,7 +44,7 @@ export default function SettingsPage() {
   const form = useForm<SettingsFormValues>({
     resolver: zodResolver(settingsSchema),
     defaultValues: {
-      publication_name: "Lalit Publication",
+      publication_name: "",
       tagline: "",
       address: "",
       mobile: "",
@@ -50,7 +54,7 @@ export default function SettingsPage() {
       gst_enabled: false,
       default_gst_percent: 0,
       bank_name: "",
-      account_holder_name: "Lalit Publication",
+      account_holder_name: "",
       account_number: "",
       ifsc_code: "",
       upi_id: "",
@@ -87,7 +91,7 @@ export default function SettingsPage() {
           setQrCodeUrl(s.qr_code_url);
           setNextSeq(s.next_invoice_seq || 1);
           form.reset({
-            publication_name: s.publication_name || "Lalit Publication",
+            publication_name: s.publication_name || "",
             tagline: s.tagline || "",
             address: s.address || "",
             mobile: s.mobile || "",
@@ -128,7 +132,7 @@ export default function SettingsPage() {
       }
       const uri = buildUpiUri({
         upiId: watchedUpi,
-        payeeName: watchedHolder || watchedPubName || "Lalit Publication",
+        payeeName: watchedHolder || watchedPubName || "",
         amount: 500,
         note: "Sample Invoice QR",
       });
@@ -178,9 +182,15 @@ export default function SettingsPage() {
           { onConflict: "id" }
         );
       if (error) throw error;
+      // Immediately update global branding across Sidebar, Header, Dashboard, Bills & PDFs
+      updateBranding({
+        publicationName: values.publication_name.trim(),
+        logoUrl,
+      });
       if (selectedLocale !== locale) {
         await setLanguage(selectedLocale, true);
       }
+      router.refresh();
       toast.success(t.settings.savedSuccess);
     } catch (err) {
       toast.error(errorMessage(err));

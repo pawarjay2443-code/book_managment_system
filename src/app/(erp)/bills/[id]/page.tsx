@@ -25,6 +25,7 @@ import {
   toInputDate,
 } from "@/lib/format";
 import { buildUpiUri, generateQrDataUrl } from "@/lib/qr";
+import { usePublication } from "@/lib/settings/PublicationContext";
 import { downloadInvoicePdf } from "@/lib/pdf/invoice-pdf";
 import { Button } from "@/components/ui/Button";
 import { Badge, docStatusBadge, paymentStatusBadge } from "@/components/ui/Badge";
@@ -35,6 +36,7 @@ import { LoadingState } from "@/components/ui/Feedback";
 
 export default function BillDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { publicationName, logoUrl } = usePublication();
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [settings, setSettings] = useState<PublicationSettings | null>(null);
@@ -64,9 +66,9 @@ export default function BillDetailPage() {
       const inv = invRes.data as Invoice;
       const s = (sRes.data as PublicationSettings) || {
         id: 1,
-        publication_name: "Lalit Publication",
+        publication_name: publicationName,
         tagline: "",
-        logo_url: null,
+        logo_url: logoUrl,
         signature_url: null,
         qr_code_url: null,
         address: "",
@@ -77,7 +79,7 @@ export default function BillDetailPage() {
         gst_enabled: false,
         default_gst_percent: 0,
         bank_name: "",
-        account_holder_name: "Lalit Publication",
+        account_holder_name: publicationName,
         account_number: "",
         ifsc_code: "",
         upi_id: "",
@@ -91,7 +93,7 @@ export default function BillDetailPage() {
         default_discount_percent: 0,
         default_royalty_percent: 10,
         default_payment_terms: "",
-        invoice_footer: "Thank you for your business with Lalit Publication!",
+        invoice_footer: `Thank you for your business with ${publicationName}!`,
         low_stock_threshold: 10,
         updated_at: "",
       };
@@ -577,7 +579,7 @@ export default function BillDetailPage() {
           </div>
 
           <p className="text-center text-[11px] text-slate-400 pt-2">
-            {settings.invoice_footer || "Thank you for your business with Lalit Publication!"}
+            {settings.invoice_footer || `Thank you for your business with ${settings.publication_name}!`}
           </p>
         </div>
       </div>

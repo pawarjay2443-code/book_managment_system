@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createServerSupabaseClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { LanguageProvider } from "@/lib/i18n/LanguageContext";
 import type { AppLocale } from "@/lib/i18n/types";
+import { PublicationProvider } from "@/lib/settings/PublicationContext";
 import { AppShell } from "@/components/layout/AppShell";
 
 export const dynamic = "force-dynamic";
@@ -35,7 +36,6 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
   ]);
 
   const initialLocale: AppLocale = profile?.preferred_language === "mr" ? "mr" : "en";
-  // Default to true only when column hasn't migrated yet; once column exists it's boolean false/true
   const initialSelected: boolean =
     typeof profile?.language_selected === "boolean" ? profile.language_selected : true;
 
@@ -45,15 +45,18 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
       initialSelected={initialSelected}
       userId={user.id}
     >
-      <AppShell
-        publicationName={settings?.publication_name || "Lalit Publication"}
-        logoUrl={settings?.logo_url || null}
-        userEmail={profile?.email || user.email || ""}
-        userName={profile?.full_name || user.email?.split("@")[0] || "Admin"}
-        userRole={profile?.role || "admin"}
+      <PublicationProvider
+        initialName={settings?.publication_name || "Publication ERP"}
+        initialLogoUrl={settings?.logo_url || null}
       >
-        {children}
-      </AppShell>
+        <AppShell
+          userEmail={profile?.email || user.email || ""}
+          userName={profile?.full_name || user.email?.split("@")[0] || "Admin"}
+          userRole={profile?.role || "admin"}
+        >
+          {children}
+        </AppShell>
+      </PublicationProvider>
     </LanguageProvider>
   );
 }

@@ -8,7 +8,7 @@ export function buildUpiUri(params: {
 }): string {
   const query = new URLSearchParams();
   query.set("pa", params.upiId.trim());
-  query.set("pn", params.payeeName.trim() || "Lalit Publication");
+  query.set("pn", params.payeeName.trim());
   if (params.amount && params.amount > 0) {
     query.set("am", params.amount.toFixed(2));
   }

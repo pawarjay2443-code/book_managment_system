@@ -19,7 +19,7 @@ export async function downloadTableReportPdf(options: {
       ? { publicationName: options.publicationName, logoUrl: options.logoUrl }
       : await fetchPublicationBranding();
 
-  const publicationName = options.publicationName || branding.publicationName || "Lalit Publication";
+  const publicationName = options.publicationName || branding.publicationName || "Publication";
   const logoUrl = options.logoUrl !== undefined ? options.logoUrl : branding.logoUrl;
   const loadedLogo = await loadPdfImage(logoUrl);
 

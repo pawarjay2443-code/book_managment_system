@@ -47,6 +47,7 @@ import type {
   QuickSale,
 } from "@/lib/types";
 import { useLanguage } from "@/lib/i18n/LanguageContext";
+import { usePublication } from "@/lib/settings/PublicationContext";
 import {
   errorMessage,
   formatCurrency,
@@ -63,6 +64,7 @@ import { LoadingState, PageHeader } from "@/components/ui/Feedback";
 
 export default function DashboardPage() {
   const { t } = useLanguage();
+  const { publicationName } = usePublication();
   const [books, setBooks] = useState<Book[]>([]);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [quickSales, setQuickSales] = useState<QuickSale[]>([]);
@@ -221,7 +223,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={t.dashboard.title}
+        title={`${publicationName ? `${publicationName} — ` : ""}${t.dashboard.title}`}
         description={t.dashboard.description}
         action={
           <>

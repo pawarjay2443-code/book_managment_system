@@ -120,13 +120,13 @@ export async function fetchPublicationBranding(): Promise<PublicationBranding> {
       .maybeSingle();
 
     if (error || !data) {
-      return { publicationName: "Lalit Publication", logoUrl: null };
+      return { publicationName: "Publication", logoUrl: null };
     }
     return {
-      publicationName: data.publication_name || "Lalit Publication",
+      publicationName: data.publication_name || "Publication",
       logoUrl: data.logo_url || null,
     };
   } catch {
-    return { publicationName: "Lalit Publication", logoUrl: null };
+    return { publicationName: "Publication", logoUrl: null };
   }
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { Toaster } from "sonner";
+import { createServerSupabaseClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import "./globals.css";
 
 const inter = Inter({
@@ -9,11 +10,28 @@ const inter = Inter({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "Lalit Publication – Book Management & Billing ERP",
-  description:
-    "Complete book publishing management, GST-ready billing, inventory, author royalty, and accounting ERP for Lalit Publication.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  let pubName = "Publication ERP";
+  if (isSupabaseConfigured()) {
+    try {
+      const supabase = await createServerSupabaseClient();
+      const { data } = await supabase
+        .from("publication_settings")
+        .select("publication_name")
+        .eq("id", 1)
+        .maybeSingle();
+      if (data?.publication_name) {
+        pubName = data.publication_name;
+      }
+    } catch {
+      // Unauthenticated or unmigrated context uses default title
+    }
+  }
+  return {
+    title: `${pubName} – Book Management & Billing ERP`,
+    description: `Complete book publishing management, GST-ready billing, inventory, author royalty, and accounting ERP for ${pubName}.`,
+  };
+}
 
 export default function RootLayout({
   children,
