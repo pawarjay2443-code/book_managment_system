@@ -173,7 +173,7 @@ export default function PaymentsPage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <StatCard label={t.payments.customerReceipts} value={formatCurrency(totalReceived)} icon={ArrowDownLeft} />
         <StatCard label={t.payments.pendingReceivables} value={formatCurrency(totalReceivable)} icon={Clock} highlight={totalReceivable > 0} />
         <StatCard label={t.payments.royaltiesPaid} value={formatCurrency(totalRoyaltyPaid)} icon={ArrowUpRight} />
@@ -181,13 +181,13 @@ export default function PaymentsPage() {
       </div>
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
             <SearchInput value={search} onChange={setSearch} placeholder={t.payments.searchPlaceholder} className="sm:w-72" />
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value as "all" | PaymentType)}
-              className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg"
+              className="h-10.5 sm:h-9.5 px-3 text-base sm:text-sm bg-white border border-slate-200 rounded-lg"
             >
               <option value="all">{t.payments.allTypes}</option>
               <option value="customer_receipt">{t.payments.customerReceipts}</option>

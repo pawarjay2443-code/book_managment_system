@@ -6,12 +6,14 @@ export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const config = getSupabaseConfig();
-
   const pathname = request.nextUrl.pathname;
+
   const isAuthPage =
     pathname.startsWith("/login") ||
+    pathname.startsWith("/signup") ||
     pathname.startsWith("/forgot-password") ||
-    pathname.startsWith("/auth/callback");
+    pathname.startsWith("/auth/callback") ||
+    pathname.startsWith("/offline");
 
   if (!config) {
     if (!isAuthPage) {
@@ -48,7 +50,10 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  if (user && (pathname === "/login" || pathname === "/forgot-password")) {
+  if (
+    user &&
+    (pathname === "/login" || pathname === "/signup" || pathname === "/forgot-password")
+  ) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/dashboard";
     return NextResponse.redirect(redirectUrl);

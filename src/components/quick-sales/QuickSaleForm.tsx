@@ -317,7 +317,7 @@ export default function QuickSaleForm() {
             <select
               value={selectedBookId}
               onChange={(e) => addBook(e.target.value)}
-              className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#2563EB] w-full sm:w-80"
+              className="h-11 sm:h-9.5 px-3 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#2563EB] w-full sm:w-80"
             >
               <option value="">{t.quickSales.selectBookPlaceholder}</option>
               {books.map((b) => {
@@ -374,45 +374,49 @@ export default function QuickSaleForm() {
                     <td className="px-3 py-3">
                       <input
                         type="number"
+                        inputMode="numeric"
                         min={1}
                         max={row.available_stock}
                         value={row.quantity}
                         onChange={(e) => updateQuantity(idx, Number(e.target.value))}
-                        className="w-full h-8.5 px-2 text-center text-xs font-medium border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]"
+                        className="w-full min-w-[64px] h-10 sm:h-8.5 px-2 text-center text-base sm:text-xs font-medium border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]"
                       />
                     </td>
                     <td className="px-3 py-3">
                       <input
                         type="number"
+                        inputMode="decimal"
                         step="0.01"
                         min={0}
                         max={100}
                         value={row.discount_percentage}
                         onChange={(e) => updateDiscountPct(idx, Number(e.target.value))}
-                        className="w-full h-8.5 px-2 text-right text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]"
+                        className="w-full min-w-[72px] h-10 sm:h-8.5 px-2 text-right text-base sm:text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]"
                       />
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-xs text-slate-600">
+                    <td className="px-3 py-3 text-right tabular-nums text-xs text-slate-600 whitespace-nowrap">
                       {formatCurrency(row.discountAmount)}
                     </td>
                     <td className="px-3 py-3">
                       <input
                         type="number"
+                        inputMode="decimal"
                         step="0.01"
                         min={0}
                         value={row.final_unit_price}
                         onChange={(e) => updateFinalUnitPrice(idx, Number(e.target.value))}
-                        className="w-full h-8.5 px-2 text-right text-xs font-medium border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]"
+                        className="w-full min-w-[82px] h-10 sm:h-8.5 px-2 text-right text-base sm:text-xs font-medium border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]"
                       />
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-xs font-bold text-slate-900">
+                    <td className="px-3 py-3 text-right tabular-nums text-xs font-bold text-slate-900 whitespace-nowrap">
                       {formatCurrency(row.lineTotal)}
                     </td>
                     <td className="px-3 py-3 text-right">
                       <button
                         type="button"
                         onClick={() => removeItem(idx)}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                        aria-label="Remove book"
+                        className="p-2 sm:p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer touch-manipulation"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -431,7 +435,7 @@ export default function QuickSaleForm() {
             <Info className="h-4 w-4" />
             {t.quickSales.previewTitle}
           </div>
-          <div className="grid grid-cols-3 gap-3 text-xs">
+          <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-3 text-xs">
             <div>
               <p className="text-slate-500">{t.dashboard.printingCost}</p>
               <p className="font-bold text-slate-900 mt-0.5 tabular-nums">{formatCurrency(computed.totalPrintCost)}</p>

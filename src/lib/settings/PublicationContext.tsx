@@ -58,10 +58,14 @@ export function PublicationProvider({
   const refreshBranding = useCallback(async () => {
     try {
       const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
       const { data } = await supabase
         .from("publication_settings")
         .select("publication_name, logo_url")
-        .eq("id", 1)
+        .eq("owner_id", user.id)
         .maybeSingle();
 
       if (data) {

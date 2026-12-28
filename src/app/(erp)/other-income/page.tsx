@@ -231,7 +231,7 @@ export default function OtherIncomePage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
         <StatCard
           label={t.dashboard.totalOtherIncome}
           value={formatCurrency(summary.total)}
@@ -254,7 +254,7 @@ export default function OtherIncomePage() {
       </div>
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 flex-1">
             <SearchInput
               value={search}
@@ -265,7 +265,7 @@ export default function OtherIncomePage() {
             <select
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value as "all" | OtherIncomeSource)}
-              className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:border-[#2563EB]"
+              className="h-10.5 sm:h-9.5 px-3 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:border-[#2563EB]"
               aria-label={t.otherIncome.source}
             >
               <option value="all">{t.otherIncome.allSources}</option>
@@ -279,7 +279,7 @@ export default function OtherIncomePage() {
               type="date"
               value={dateFilter}
               onChange={(e) => setDateFilter(e.target.value)}
-              className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:border-[#2563EB]"
+              className="h-10.5 sm:h-9.5 px-3 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:border-[#2563EB] w-full sm:w-auto"
               aria-label={t.common.date}
             />
             {dateFilter && (

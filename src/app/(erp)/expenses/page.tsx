@@ -178,7 +178,7 @@ export default function ExpensesPage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <StatCard label={t.expenses.totalShown} value={formatCurrency(totalAmount)} icon={CreditCard} highlight />
         <StatCard label={`${t.expenseCategories.transport} & ${t.expenseCategories.courier}`} value={formatCurrency(expenses.filter((e) => e.category === "transport" || e.category === "courier").reduce((s, e) => s + Number(e.amount), 0))} icon={CreditCard} />
         <StatCard label={t.expenseCategories.packaging} value={formatCurrency(expenses.filter((e) => e.category === "packaging").reduce((s, e) => s + Number(e.amount), 0))} icon={CreditCard} />
@@ -186,13 +186,13 @@ export default function ExpensesPage() {
       </div>
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
             <SearchInput value={search} onChange={setSearch} placeholder={t.expenses.searchPlaceholder} className="sm:w-72" />
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as "all" | ExpenseCategory)}
-              className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg"
+              className="h-10.5 sm:h-9.5 px-3 text-base sm:text-sm bg-white border border-slate-200 rounded-lg"
             >
               <option value="all">{t.expenses.allCategories}</option>
               <option value="transport">{t.expenseCategories.transport}</option>

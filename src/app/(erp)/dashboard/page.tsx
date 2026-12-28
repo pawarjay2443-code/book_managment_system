@@ -244,7 +244,7 @@ export default function DashboardPage() {
       />
 
       {/* Revenue Split */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <StatCard label={t.dashboard.regularInvoiceSales} value={formatCurrencyCompact(stats.regularInvoiceSales)} icon={ReceiptText} subtext={t.dashboard.regularInvoiceSub} />
         <StatCard label={t.dashboard.quickSaleRevenue} value={formatCurrencyCompact(stats.quickSaleRevenue)} icon={Zap} subtext={t.dashboard.quickSaleSub} />
         <StatCard label={t.dashboard.totalBookSales} value={formatCurrencyCompact(stats.totalRevenue)} icon={IndianRupee} highlight subtext={t.dashboard.totalBookSalesSub} />
@@ -252,7 +252,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Business KPIs + Single Compact Other Income Card */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-4">
         <StatCard label={t.dashboard.totalBooks} value={formatNumber(stats.totalBooks)} icon={BookOpen} />
         <StatCard label={t.dashboard.totalStock} value={formatNumber(stats.totalStock)} icon={Boxes} subtext={`${lowStockBooks.length} ${t.dashboard.lowStockAlertsCount}`} />
         <StatCard label={t.dashboard.totalBooksSold} value={formatNumber(stats.totalSold)} icon={ShoppingCart} subtext={t.dashboard.totalBookSalesSub} />
@@ -266,12 +266,12 @@ export default function DashboardPage() {
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
         <Card>
           <CardHeader title={t.dashboard.monthlySalesTrend} description={t.dashboard.monthlySalesDesc} />
-          <CardContent className="h-72">
+          <CardContent className="h-56 sm:h-72 px-2 sm:px-5">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={monthlyChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <AreaChart data={monthlyChartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <defs>
                   <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#2563EB" stopOpacity={0.18} />
@@ -296,9 +296,9 @@ export default function DashboardPage() {
 
         <Card>
           <CardHeader title={t.dashboard.revenueVsCosts} description={t.dashboard.revenueVsCostsDesc} />
-          <CardContent className="h-72">
+          <CardContent className="h-56 sm:h-72 px-2 sm:px-5">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={monthlyChartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <BarChart data={monthlyChartData} margin={{ top: 8, right: 8, left: -12, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
                 <XAxis dataKey="label" tick={{ fontSize: 11, fill: "#64748B" }} />
                 <YAxis tick={{ fontSize: 11, fill: "#64748B" }} tickFormatter={(v) => `₹${v >= 1000 ? Math.round(v / 1000) + "k" : v}`} />
@@ -316,7 +316,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Lists Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 sm:gap-6">
         <Card>
           <CardHeader
             title={t.dashboard.recentBills}
@@ -334,7 +334,7 @@ export default function DashboardPage() {
                 <Link
                   key={inv.id}
                   href={`/bills/${inv.id}`}
-                  className="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
+                  className="px-3.5 sm:px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 transition-colors"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -368,7 +368,7 @@ export default function DashboardPage() {
               <p className="p-8 text-center text-xs text-slate-500">{t.dashboard.noBookSalesYet}</p>
             ) : (
               topSellingBooks.map((b) => (
-                <div key={b.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                <div key={b.id} className="px-3.5 sm:px-5 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-slate-900 truncate">{b.title}</p>
                     <p className="text-[11px] text-slate-500">{b.author?.name || "—"} • MRP: {formatCurrency(b.mrp)}</p>
@@ -397,7 +397,7 @@ export default function DashboardPage() {
               <p className="p-8 text-center text-xs text-emerald-700">{t.dashboard.healthyStockMsg}</p>
             ) : (
               lowStockBooks.map((b) => (
-                <div key={b.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                <div key={b.id} className="px-3.5 sm:px-5 py-3 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <AlertTriangle className={`h-4 w-4 shrink-0 ${b.current_stock === 0 ? "text-red-500" : "text-amber-500"}`} />
                     <div className="min-w-0">
@@ -431,7 +431,7 @@ export default function DashboardPage() {
                 const isIn = p.payment_type === "customer_receipt";
                 const name = p.party?.name || p.author?.name || p.supplier?.name || "—";
                 return (
-                  <div key={p.id} className="px-5 py-3 flex items-center justify-between gap-3">
+                  <div key={p.id} className="px-3.5 sm:px-5 py-3 flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs font-semibold text-slate-900 truncate">{name}</p>
                       <p className="text-[11px] text-slate-500">

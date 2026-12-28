@@ -240,7 +240,7 @@ export default function PartyDetailPage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <StatCard label="Opening Balance" value={formatCurrency(party.opening_balance)} icon={ReceiptText} />
         <StatCard label="Total Purchases" value={formatCurrency(totalPurchases)} icon={ReceiptText} subtext={`${confirmedInvoices.length} invoice(s)`} />
         <StatCard label="Total Paid" value={formatCurrency(totalPaid)} icon={CheckCircle2} />

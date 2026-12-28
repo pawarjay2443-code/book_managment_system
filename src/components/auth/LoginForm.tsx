@@ -43,7 +43,7 @@ export function LoginForm({ serverConfigured }: { serverConfigured: boolean }) {
         return;
       }
 
-      toast.success("Welcome back to Lalit Publication ERP");
+      toast.success("Welcome back to Book Management System");
       router.push("/dashboard");
       router.refresh();
     } catch {
@@ -54,7 +54,7 @@ export function LoginForm({ serverConfigured }: { serverConfigured: boolean }) {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-dvh bg-slate-50 flex">
       {/* Left branding panel */}
       <div className="hidden lg:flex lg:w-[46%] bg-[#2563EB] text-white p-12 flex-col justify-between">
         <div className="flex items-center gap-3">
@@ -62,18 +62,18 @@ export function LoginForm({ serverConfigured }: { serverConfigured: boolean }) {
             <BookOpen className="h-6 w-6 text-white" />
           </div>
           <div>
-            <p className="text-lg font-bold leading-tight">Lalit Publication</p>
-            <p className="text-xs text-blue-100">Book Management & Billing ERP</p>
+            <p className="text-lg font-bold leading-tight">Book Management System</p>
+            <p className="text-xs text-blue-100">Book Management &amp; Billing ERP</p>
           </div>
         </div>
 
         <div className="max-w-md space-y-5">
           <h1 className="text-3xl font-bold leading-tight tracking-tight">
-            Professional publishing accounting, billing & inventory in one place.
+            Professional publishing accounting, billing &amp; inventory in one place.
           </h1>
           <p className="text-sm text-blue-100 leading-relaxed">
             Manage master book records, generate GST-ready Vyapar-style invoices with dynamic
-            UPI QR codes, automate stock & MRP-based author royalties, and track true net
+            UPI QR codes, automate stock &amp; MRP-based author royalties, and track true net
             profit with complete accuracy.
           </p>
           <div className="grid grid-cols-2 gap-3 pt-2">
@@ -95,20 +95,20 @@ export function LoginForm({ serverConfigured }: { serverConfigured: boolean }) {
         </div>
 
         <p className="text-xs text-blue-200">
-          © {new Date().getFullYear()} Lalit Publication. Protected by Supabase Authentication & RLS.
+          © {new Date().getFullYear()} Book Management System. Protected by Supabase Authentication &amp; RLS.
         </p>
       </div>
 
       {/* Right login form */}
-      <div className="flex-1 flex items-center justify-center p-6">
-        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-8">
+      <div className="flex-1 flex items-center justify-center p-4 sm:p-6">
+        <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-8">
           <div className="flex lg:hidden items-center gap-2.5 mb-6">
             <div className="h-10 w-10 rounded-xl bg-[#2563EB] text-white flex items-center justify-center">
               <BookOpen className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-base font-bold text-slate-900">Lalit Publication</p>
-              <p className="text-xs text-slate-500">Management & Billing ERP</p>
+              <p className="text-base font-bold text-slate-900">Book Management System</p>
+              <p className="text-xs text-slate-500">Management &amp; Billing ERP</p>
             </div>
           </div>
 
@@ -158,7 +158,7 @@ export function LoginForm({ serverConfigured }: { serverConfigured: boolean }) {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="admin@lalitpublication.com"
+              placeholder="you@example.com"
               autoComplete="email"
               required
             />
@@ -181,7 +181,7 @@ export function LoginForm({ serverConfigured }: { serverConfigured: boolean }) {
                 placeholder="Enter your password"
                 autoComplete="current-password"
                 required
-                className="w-full h-9.5 px-3 text-sm text-slate-900 bg-white border border-slate-200 rounded-lg placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15"
+                className="w-full h-11 sm:h-9.5 px-3 text-base sm:text-sm text-slate-900 bg-white border border-slate-200 rounded-lg placeholder:text-slate-400 focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-blue-500/15"
               />
             </div>
 
@@ -191,7 +191,10 @@ export function LoginForm({ serverConfigured }: { serverConfigured: boolean }) {
           </form>
 
           <p className="mt-6 text-center text-xs text-slate-500">
-            Admin access only. Staff role support can be enabled via Supabase profiles.
+            Don&apos;t have an account?{" "}
+            <Link href="/signup" className="font-semibold text-[#2563EB] hover:underline">
+              Sign Up
+            </Link>
           </p>
         </div>
       </div>

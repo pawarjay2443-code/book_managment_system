@@ -563,8 +563,24 @@ export default function ReportsPage() {
         }
       />
 
-      <div className="grid grid-cols-1 xl:grid-cols-4 gap-6">
-        <Card className="xl:col-span-1 h-fit">
+      <div className="grid grid-cols-1 xl:grid-cols-4 gap-4 sm:gap-6">
+        {/* Mobile dropdown report picker */}
+        <div className="xl:hidden">
+          <Select
+            label={t.reports.availableReports}
+            value={reportId}
+            onChange={(e) => setReportId(e.target.value as ReportId)}
+          >
+            {REPORT_LIST.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.label}
+              </option>
+            ))}
+          </Select>
+        </div>
+
+        {/* Desktop sidebar report list */}
+        <Card className="hidden xl:block xl:col-span-1 h-fit">
           <CardHeader title={t.reports.availableReports} action={<BarChart3 className="h-4 w-4 text-[#2563EB]" />} />
           <div className="p-2 space-y-0.5">
             {REPORT_LIST.map((r) => (
@@ -582,9 +598,9 @@ export default function ReportsPage() {
           </div>
         </Card>
 
-        <div className="xl:col-span-3 space-y-4">
+        <div className="xl:col-span-3 space-y-4 min-w-0">
           <Card>
-            <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
               <Select
                 label={t.reports.salesSourceFilter}
                 value={salesSource}
@@ -597,9 +613,9 @@ export default function ReportsPage() {
               <Input label={t.common.fromDate} type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
               <Input label={t.common.toDate} type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </CardContent>
-            <div className="px-5 pb-4 flex flex-wrap gap-3">
+            <div className="px-3.5 sm:px-5 pb-3.5 sm:pb-4 flex flex-wrap gap-2 sm:gap-3">
               {reportData.summary.map(([k, v]) => (
-                <div key={k} className="px-3.5 py-2 rounded-lg bg-blue-50 border border-blue-100 text-xs">
+                <div key={k} className="px-3 py-2 rounded-lg bg-blue-50 border border-blue-100 text-xs flex-1 min-w-[120px] sm:flex-initial">
                   <p className="text-slate-500 text-[10px] uppercase font-medium">{k}</p>
                   <p className="font-bold text-slate-900 tabular-nums mt-0.5">{v}</p>
                 </div>

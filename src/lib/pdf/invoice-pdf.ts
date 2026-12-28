@@ -39,13 +39,18 @@ export async function generateInvoicePdf(
       leftX = margin;
     }
   } else {
-    // Clean monogram badge
+    // Clean monogram badge derived from current publication name
+    const words = (settings.publication_name || "BM").trim().split(/\s+/).filter(Boolean);
+    const initials =
+      words.length >= 2
+        ? `${words[0][0]}${words[1][0]}`.toUpperCase()
+        : (words[0] || "BM").slice(0, 2).toUpperCase();
     doc.setFillColor(...primaryBlue);
     doc.roundedRect(margin, 11, 18, 18, 2.5, 2.5, "F");
     doc.setTextColor(255, 255, 255);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(13);
-    doc.text("LP", margin + 9, 22.5, { align: "center" });
+    doc.text(initials, margin + 9, 22.5, { align: "center" });
     leftX = margin + 22;
   }
 
@@ -332,7 +337,7 @@ export async function generateInvoicePdf(
   });
 
   // Dynamic UPI QR code (prioritize live amount QR if UPI ID is configured)
-  let qrDataUrl: string | null = null;
+  let qrImage: { dataUrl: string; format: "PNG" | "JPEG"; w: number; h: number } | null = null;
   if (settings.upi_id) {
     const payAmount = invoice.balance_amount > 0 ? invoice.balance_amount : invoice.grand_total;
     const upiUri = buildUpiUri({
@@ -341,15 +346,30 @@ export async function generateInvoicePdf(
       amount: payAmount,
       note: `Inv ${invoice.invoice_number}`,
     });
-    qrDataUrl = await generateQrDataUrl(upiUri);
+    const dynamicQr = await generateQrDataUrl(upiUri);
+    if (dynamicQr) {
+      qrImage = { dataUrl: dynamicQr, format: "PNG", w: 22, h: 22 };
+    }
   } else if (settings.qr_code_url) {
     const loadedQr = await loadPdfImage(settings.qr_code_url);
-    qrDataUrl = loadedQr?.dataUrl ?? null;
+    if (loadedQr) {
+      const fittedQr = fitImageInBox(loadedQr, 22, 22);
+      qrImage = {
+        dataUrl: loadedQr.dataUrl,
+        format: loadedQr.format,
+        w: fittedQr.w,
+        h: fittedQr.h,
+      };
+    }
   }
 
-  if (qrDataUrl) {
+  if (qrImage) {
     try {
-      doc.addImage(qrDataUrl, "PNG", margin + leftBlockW - 25, bankY + 4, 22, 22, undefined, "FAST");
+      const qrBoxX = margin + leftBlockW - 25;
+      const qrBoxY = bankY + 4;
+      const qrDrawX = qrBoxX + (22 - qrImage.w) / 2;
+      const qrDrawY = qrBoxY + (22 - qrImage.h) / 2;
+      doc.addImage(qrImage.dataUrl, qrImage.format, qrDrawX, qrDrawY, qrImage.w, qrImage.h, undefined, "FAST");
       doc.setFont("helvetica", "normal");
       doc.setFontSize(6.2);
       doc.setTextColor(...slate);

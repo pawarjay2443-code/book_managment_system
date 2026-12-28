@@ -191,7 +191,7 @@ export default function AuthorDetailPage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <StatCard label="Books Sold" value={formatNumber(totalSold)} icon={BookOpen} subtext={`${books.length} title(s)`} />
         <StatCard label="Total Royalty Earned" value={formatCurrency(totalEarned)} icon={TrendingUp} />
         <StatCard label="Royalty Paid" value={formatCurrency(totalPaid)} icon={Wallet} />

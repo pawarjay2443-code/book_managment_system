@@ -112,7 +112,7 @@ export default function QuickSalesPage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <StatCard label={t.quickSales.entriesCard} value={formatNumber(confirmed.length)} icon={Zap} />
         <StatCard label={t.quickSales.revenueCard} value={formatCurrency(totalSales)} icon={Zap} highlight />
         <StatCard label={t.quickSales.totalQtyCard} value={formatNumber(totalBooks)} icon={Zap} />
@@ -120,7 +120,7 @@ export default function QuickSalesPage() {
       </div>
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 flex-1">
             <SearchInput
               value={search}
@@ -132,14 +132,14 @@ export default function QuickSalesPage() {
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
+              className="h-10.5 sm:h-9.5 px-3 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-800 w-full sm:w-auto"
               aria-label={t.common.fromDate}
             />
             <input
               type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
+              className="h-10.5 sm:h-9.5 px-3 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-800 w-full sm:w-auto"
               aria-label={t.common.toDate}
             />
             {(startDate || endDate) && (
@@ -278,7 +278,8 @@ export default function QuickSalesPage() {
             </div>
 
             <div className="border border-slate-200 rounded-xl overflow-hidden">
-              <table className="w-full text-xs">
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs min-w-[520px]">
                 <thead className="bg-[#2563EB] text-white">
                   <tr>
                     <th className="px-3 py-2 text-left">{t.quickSales.colBookAuthor}</th>
@@ -307,9 +308,10 @@ export default function QuickSalesPage() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 sm:gap-3 text-center">
               <div className="p-3 rounded-lg bg-slate-50 border border-slate-200">
                 <p className="text-slate-500">{t.common.subtotal}</p>
                 <p className="font-bold text-sm text-slate-900 tabular-nums">{formatCurrency(viewing.subtotal)}</p>

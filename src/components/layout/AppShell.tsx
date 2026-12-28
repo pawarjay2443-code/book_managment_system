@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -56,6 +56,16 @@ export function AppShell({
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
+  // Prevent background page scroll when mobile navigation drawer is open
+  useEffect(() => {
+    if (!sidebarOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [sidebarOpen]);
+
   const navItems = [
     { href: "/dashboard", label: t.nav.dashboard, icon: LayoutDashboard },
     { href: "/billing/new", label: t.nav.createNewBill, icon: FilePlus2 },
@@ -101,14 +111,16 @@ export function AppShell({
           onClick={() => mobile && setSidebarOpen(false)}
         >
           {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={logoUrl}
-              alt={publicationName}
-              className="h-9 w-9 rounded-lg object-contain border border-slate-200 bg-white shrink-0"
-            />
+            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white flex items-center justify-center p-0.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={logoUrl}
+                alt={publicationName}
+                className="max-h-full max-w-full object-contain"
+              />
+            </div>
           ) : (
-            <div className="h-9 w-9 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-sm shrink-0">
+            <div className="h-10 w-10 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-sm shrink-0">
               {getInitials(publicationName)}
             </div>
           )}
@@ -190,7 +202,7 @@ export function AppShell({
   );
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-dvh bg-slate-50 flex overflow-x-clip">
       <LanguagePromptModal />
 
       {/* Desktop Fixed Sidebar */}
@@ -202,10 +214,10 @@ export function AppShell({
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 lg:hidden no-print">
           <div
-            className="absolute inset-0 bg-slate-900/40"
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px]"
             onClick={() => setSidebarOpen(false)}
           />
-          <aside className="relative w-72 max-w-[85vw] h-full shadow-xl">
+          <aside className="relative w-72 max-w-[85vw] h-dvh shadow-xl">
             {renderSidebarContent(true)}
           </aside>
         </div>
@@ -213,12 +225,12 @@ export function AppShell({
 
       {/* Main Content Area */}
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-4 lg:px-6 flex items-center justify-between gap-4 no-print">
-          <div className="flex items-center gap-3 min-w-0">
+        <header className="sticky top-0 z-20 h-14 sm:h-16 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-4 no-print">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+              className="lg:hidden p-2 -ml-1 rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer touch-manipulation shrink-0"
               aria-label="Open menu"
             >
               <Menu className="h-5 w-5" />
@@ -233,7 +245,7 @@ export function AppShell({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             {/* Compact Language Switcher */}
             <div
               className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium"
@@ -245,7 +257,7 @@ export function AppShell({
                 disabled={savingLanguage}
                 onClick={() => setLanguage("en")}
                 className={cn(
-                  "px-2 py-1 rounded-md transition-colors cursor-pointer",
+                  "px-1.5 sm:px-2 py-1 rounded-md transition-colors cursor-pointer touch-manipulation",
                   locale === "en"
                     ? "bg-white text-[#2563EB] shadow-2xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -258,7 +270,7 @@ export function AppShell({
                 disabled={savingLanguage}
                 onClick={() => setLanguage("mr")}
                 className={cn(
-                  "px-2 py-1 rounded-md transition-colors cursor-pointer",
+                  "px-1.5 sm:px-2 py-1 rounded-md transition-colors cursor-pointer touch-manipulation",
                   locale === "mr"
                     ? "bg-white text-[#2563EB] shadow-2xs"
                     : "text-slate-600 hover:text-slate-900"
@@ -270,15 +282,16 @@ export function AppShell({
 
             <Link
               href="/billing/new"
-              className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-medium transition-colors shadow-2xs"
+              className="inline-flex items-center justify-center gap-1.5 h-9 w-9 sm:w-auto sm:px-3.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-medium transition-colors shadow-2xs touch-manipulation shrink-0"
+              aria-label={t.app.newBill}
             >
-              <Plus className="h-3.5 w-3.5" />
+              <Plus className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
               <span className="hidden sm:inline">{t.app.newBill}</span>
             </Link>
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-3 sm:p-4 lg:p-6 max-w-[1440px] w-full mx-auto min-w-0">
           {children}
         </main>
       </div>

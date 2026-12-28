@@ -52,10 +52,15 @@ export default function CreateBillForm() {
     setLoading(true);
     try {
       const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       const [bRes, pRes, sRes] = await Promise.all([
         supabase.from("books").select("*, author:authors(id, name)").eq("is_active", true).order("title"),
         supabase.from("parties").select("*").eq("is_active", true).order("name"),
-        supabase.from("publication_settings").select("*").eq("id", 1).maybeSingle(),
+        user
+          ? supabase.from("publication_settings").select("*").eq("owner_id", user.id).maybeSingle()
+          : supabase.from("publication_settings").select("*").maybeSingle(),
       ]);
       if (bRes.error) throw bRes.error;
       const loadedBooks = (bRes.data as Book[]) || [];
@@ -376,7 +381,7 @@ export default function CreateBillForm() {
             <select
               value={selectedBookId}
               onChange={(e) => addBookToBill(e.target.value)}
-              className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#2563EB] w-full sm:w-80"
+              className="h-11 sm:h-9.5 px-3 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-[#2563EB] w-full sm:w-80"
             >
               <option value="">+ Select a Book to Add...</option>
               {books.map((b) => {
@@ -422,10 +427,12 @@ export default function CreateBillForm() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         {item.cover_url ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={item.cover_url} alt={item.book_title} className="h-10 w-7 rounded object-cover border border-slate-200 shrink-0" />
+                          <div className="w-8 h-11 shrink-0 overflow-hidden rounded border border-slate-200 bg-slate-50">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={item.cover_url} alt={item.book_title} className="w-full h-full object-cover" />
+                          </div>
                         ) : (
-                          <div className="h-10 w-7 rounded bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
+                          <div className="w-8 h-11 rounded bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
                             <BookOpen className="h-3.5 w-3.5" />
                           </div>
                         )}
@@ -440,18 +447,18 @@ export default function CreateBillForm() {
                       <Badge tone={item.available_stock <= 10 ? "amber" : "green"}>{formatNumber(item.available_stock)}</Badge>
                     </td>
                     <td className="px-3 py-3">
-                      <input type="number" step="0.01" min={0} value={item.unit_price} onChange={(e) => updateItem(idx, { unit_price: Number(e.target.value || 0) })} className="w-full h-8.5 px-2 text-right text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]" />
+                      <input type="number" inputMode="decimal" step="0.01" min={0} value={item.unit_price} onChange={(e) => updateItem(idx, { unit_price: Number(e.target.value || 0) })} className="w-full min-w-[78px] h-10 sm:h-8.5 px-2 text-right text-base sm:text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]" />
                     </td>
                     <td className="px-3 py-3">
-                      <input type="number" min={1} max={item.available_stock} value={item.quantity} onChange={(e) => updateItem(idx, { quantity: Number(e.target.value || 1) })} className="w-full h-8.5 px-2 text-center text-xs font-medium border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]" />
+                      <input type="number" inputMode="numeric" min={1} max={item.available_stock} value={item.quantity} onChange={(e) => updateItem(idx, { quantity: Number(e.target.value || 1) })} className="w-full min-w-[64px] h-10 sm:h-8.5 px-2 text-center text-base sm:text-xs font-medium border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]" />
                     </td>
                     <td className="px-3 py-3">
-                      <input type="number" step="0.01" min={0} max={100} value={item.discount_percent} onChange={(e) => updateItem(idx, { discount_percent: Number(e.target.value || 0) })} className="w-full h-8.5 px-2 text-right text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]" />
+                      <input type="number" inputMode="decimal" step="0.01" min={0} max={100} value={item.discount_percent} onChange={(e) => updateItem(idx, { discount_percent: Number(e.target.value || 0) })} className="w-full min-w-[70px] h-10 sm:h-8.5 px-2 text-right text-base sm:text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]" />
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums text-xs text-slate-600">{formatCurrency(item.discount_amount)}</td>
-                    <td className="px-3 py-3 text-right tabular-nums text-xs font-bold text-slate-900">{formatCurrency(item.line_total)}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-xs text-slate-600 whitespace-nowrap">{formatCurrency(item.discount_amount)}</td>
+                    <td className="px-3 py-3 text-right tabular-nums text-xs font-bold text-slate-900 whitespace-nowrap">{formatCurrency(item.line_total)}</td>
                     <td className="px-3 py-3 text-right">
-                      <button type="button" onClick={() => removeItem(idx)} className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer">
+                      <button type="button" onClick={() => removeItem(idx)} aria-label="Remove book" className="p-2 sm:p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 cursor-pointer touch-manipulation">
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </td>
@@ -511,7 +518,7 @@ export default function CreateBillForm() {
                     Mark Full Paid
                   </button>
                 </div>
-                <input type="number" step="0.01" min={0} max={totals.grandTotal} value={paidAmount} onChange={(e) => setPaidAmount(Number(e.target.value || 0))} className="w-full h-9.5 px-3 text-right font-semibold text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]" />
+                <input type="number" inputMode="decimal" step="0.01" min={0} max={totals.grandTotal} value={paidAmount} onChange={(e) => setPaidAmount(Number(e.target.value || 0))} className="w-full h-11 sm:h-9.5 px-3 text-right font-semibold text-base sm:text-sm border border-slate-200 rounded-lg focus:outline-none focus:border-[#2563EB]" />
               </div>
             ) : (
               <p className="text-xs text-slate-500 pt-1">Paid amount ({formatCurrency(paidAmount)}) is preserved from recorded payments.</p>

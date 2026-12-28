@@ -96,7 +96,7 @@ export default function AllBillsPage() {
       />
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
             <SearchInput
               value={search}
@@ -107,7 +107,7 @@ export default function AllBillsPage() {
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
+              className="h-10.5 sm:h-9.5 px-3 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
             >
               <option value="all">{t.bills.allStatuses}</option>
               <option value="confirmed">{t.status.confirmed}</option>
@@ -116,7 +116,7 @@ export default function AllBillsPage() {
             <select
               value={paymentFilter}
               onChange={(e) => setPaymentFilter(e.target.value)}
-              className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
+              className="h-10.5 sm:h-9.5 px-3 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-800"
             >
               <option value="all">{t.bills.allPayments}</option>
               <option value="paid">{t.status.paid}</option>
@@ -195,10 +195,10 @@ export default function AllBillsPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1">
+                      <div className="inline-flex items-center gap-0.5 sm:gap-1">
                         <Link
                           href={`/bills/${inv.id}`}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-[#2563EB] hover:bg-blue-50"
+                          className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-[#2563EB] hover:bg-blue-50 touch-manipulation"
                           title="View / PDF / Print"
                         >
                           <Eye className="h-4 w-4" />
@@ -206,7 +206,7 @@ export default function AllBillsPage() {
                         {inv.status !== "cancelled" && (
                           <Link
                             href={`/billing/new?edit=${inv.id}`}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100"
+                            className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 touch-manipulation"
                             title="Edit Invoice"
                           >
                             <Pencil className="h-4 w-4" />
@@ -214,7 +214,7 @@ export default function AllBillsPage() {
                         )}
                         <Link
                           href={`/billing/new?duplicate=${inv.id}`}
-                          className="p-1.5 rounded-lg text-slate-500 hover:text-[#2563EB] hover:bg-blue-50"
+                          className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-[#2563EB] hover:bg-blue-50 touch-manipulation"
                           title="Duplicate Invoice"
                         >
                           <Copy className="h-4 w-4" />
@@ -223,7 +223,7 @@ export default function AllBillsPage() {
                           <button
                             type="button"
                             onClick={() => setCancelTarget(inv)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                            className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 cursor-pointer touch-manipulation"
                             title="Cancel Invoice"
                           >
                             <XCircle className="h-4 w-4" />

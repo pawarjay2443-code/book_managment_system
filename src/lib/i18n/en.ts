@@ -9,7 +9,7 @@ export const en = {
     logoutFailed: "Failed to sign out",
     chooseLanguageTitle: "Choose Your Preferred Language",
     chooseLanguageDesc:
-      "Select the language you want to use across Lalit Publication ERP. You can change this anytime in Settings.",
+      "Select the language you want to use across Book Management System. You can change this anytime in Settings.",
     englishDesc: "Default professional English interface",
     marathiDesc: "Complete Marathi interface for daily operations",
     languageSaved: "Language preference saved",

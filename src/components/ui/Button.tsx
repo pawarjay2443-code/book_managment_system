@@ -25,10 +25,10 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const sizes = {
-      sm: "h-8 px-3 text-xs rounded-lg gap-1.5",
-      md: "h-9.5 px-4 text-sm rounded-lg gap-2",
+      sm: "h-9 sm:h-8 px-3 text-xs rounded-lg gap-1.5",
+      md: "h-10.5 sm:h-9.5 px-4 text-sm rounded-lg gap-2",
       lg: "h-11 px-5 text-sm rounded-xl gap-2",
-      icon: "h-9 w-9 rounded-lg justify-center",
+      icon: "h-10 w-10 sm:h-9 sm:w-9 rounded-lg justify-center",
     };
 
     return (
@@ -36,7 +36,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || loading}
         className={cn(
-          "inline-flex items-center justify-center font-medium transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap focus:outline-none focus:ring-2 focus:ring-blue-500/30",
+          "inline-flex items-center justify-center font-medium transition-colors cursor-pointer disabled:cursor-not-allowed whitespace-nowrap touch-manipulation focus:outline-none focus:ring-2 focus:ring-blue-500/30",
           variants[variant],
           sizes[size],
           className

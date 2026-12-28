@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Pencil, Trash2, Eye, BookOpen, Upload, AlertTriangle } from "lucide-react";
+import { Plus, Pencil, Trash2, Eye, BookOpen, Upload, AlertTriangle, X } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
@@ -280,7 +280,7 @@ export default function BooksPage() {
       )}
 
       <Card>
-        <div className="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-col sm:flex-row gap-2.5 flex-1">
             <SearchInput
               value={search}
@@ -291,7 +291,7 @@ export default function BooksPage() {
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="h-9.5 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:border-[#2563EB]"
+              className="h-10.5 sm:h-9.5 px-3 text-base sm:text-sm bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:border-[#2563EB]"
             >
               <option value="all">All Categories</option>
               {categories.map((cat) => (
@@ -345,14 +345,16 @@ export default function BooksPage() {
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
                           {book.cover_url ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={book.cover_url}
-                              alt={book.title}
-                              className="h-11 w-8 rounded object-cover border border-slate-200 shrink-0 bg-slate-50"
-                            />
+                            <div className="w-9 h-12 shrink-0 overflow-hidden rounded border border-slate-200 bg-slate-50">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={book.cover_url}
+                                alt={book.title}
+                                className="w-full h-full object-cover"
+                              />
+                            </div>
                           ) : (
-                            <div className="h-11 w-8 rounded bg-blue-50 border border-blue-100 text-[#2563EB] flex items-center justify-center shrink-0">
+                            <div className="w-9 h-12 rounded bg-blue-50 border border-blue-100 text-[#2563EB] flex items-center justify-center shrink-0">
                               <BookOpen className="h-4 w-4" />
                             </div>
                           )}
@@ -390,11 +392,11 @@ export default function BooksPage() {
                         {formatNumber(book.total_sold)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="inline-flex items-center gap-1">
+                        <div className="inline-flex items-center gap-0.5 sm:gap-1">
                           <button
                             type="button"
                             onClick={() => setViewing(book)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#2563EB] hover:bg-blue-50 cursor-pointer"
+                            className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-[#2563EB] hover:bg-blue-50 cursor-pointer touch-manipulation"
                             title="View Details"
                           >
                             <Eye className="h-4 w-4" />
@@ -402,7 +404,7 @@ export default function BooksPage() {
                           <button
                             type="button"
                             onClick={() => openEdit(book)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+                            className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer touch-manipulation"
                             title="Edit Book"
                           >
                             <Pencil className="h-4 w-4" />
@@ -410,7 +412,7 @@ export default function BooksPage() {
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(book)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                            className="p-2 sm:p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 cursor-pointer touch-manipulation"
                             title="Delete Book"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -439,29 +441,44 @@ export default function BooksPage() {
             {/* Cover upload */}
             <div className="space-y-2">
               <p className="text-xs font-medium text-slate-700">Book Cover Image</p>
-              <div className="border border-dashed border-slate-300 rounded-xl p-4 bg-slate-50 flex flex-col items-center justify-center gap-3 min-h-[210px]">
-                {coverUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={coverUrl}
-                    alt="Cover preview"
-                    className="h-36 w-24 object-cover rounded-lg border border-slate-200 shadow-xs"
-                  />
-                ) : (
-                  <div className="h-36 w-24 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-300">
-                    <BookOpen className="h-8 w-8" />
-                  </div>
-                )}
-                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100">
-                  <Upload className="h-3.5 w-3.5" />
-                  {uploadingCover ? "Uploading..." : coverUrl ? "Change Cover" : "Upload Cover"}
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => handleCoverUpload(e.target.files?.[0])}
-                  />
-                </label>
+              <div className="border border-dashed border-slate-300 rounded-xl p-4 bg-slate-50 flex flex-col items-center justify-center gap-3 min-h-[220px]">
+                <div className="w-28 h-40 overflow-hidden rounded-lg bg-white border border-slate-200 shadow-xs flex items-center justify-center shrink-0">
+                  {coverUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={coverUrl}
+                      alt="Cover preview"
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <BookOpen className="h-8 w-8 text-slate-300" />
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-100">
+                    <Upload className="h-3.5 w-3.5" />
+                    {uploadingCover ? "Uploading..." : coverUrl ? "Change Cover" : "Upload Cover"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        handleCoverUpload(e.target.files?.[0]);
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  {coverUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setCoverUrl(null)}
+                      className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-medium text-red-600 hover:bg-red-50 cursor-pointer"
+                    >
+                      <X className="h-3 w-3" />
+                      Remove
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -592,14 +609,16 @@ export default function BooksPage() {
           <div className="space-y-4">
             <div className="flex gap-4">
               {viewing.cover_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={viewing.cover_url}
-                  alt={viewing.title}
-                  className="h-32 w-24 object-cover rounded-lg border border-slate-200 shrink-0"
-                />
+                <div className="w-24 h-36 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={viewing.cover_url}
+                    alt={viewing.title}
+                    className="w-full h-full object-cover"
+                  />
+                </div>
               ) : (
-                <div className="h-32 w-24 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
+                <div className="w-24 h-36 rounded-lg bg-blue-50 text-[#2563EB] flex items-center justify-center shrink-0">
                   <BookOpen className="h-8 w-8" />
                 </div>
               )}

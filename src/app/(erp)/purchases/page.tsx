@@ -193,7 +193,7 @@ export default function PurchasesPage() {
         }
       />
 
-      <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-fit">
+      <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-fit max-w-full overflow-x-auto">
         <button
           type="button"
           onClick={() => setTab("purchases")}

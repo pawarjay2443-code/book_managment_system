@@ -242,7 +242,7 @@ export default function StockPage() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         <StatCard label={t.stock.totalAvailable} value={formatNumber(totalStock)} icon={Boxes} />
         <StatCard label={t.stock.lowStockAlerts} value={formatNumber(lowStockBooks.length)} icon={AlertTriangle} highlight={lowStockBooks.length > 0} />
         <StatCard label={t.stock.outOfStock} value={formatNumber(outOfStockBooks.length)} icon={Boxes} />
@@ -250,7 +250,7 @@ export default function StockPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-fit">
+      <div className="flex items-center gap-1 p-1 bg-white border border-slate-200 rounded-xl w-fit max-w-full overflow-x-auto">
         {[
           { key: "summary", label: t.stock.tabOverview, icon: Boxes },
           { key: "movements", label: t.stock.tabMovements, icon: History },
@@ -262,7 +262,7 @@ export default function StockPage() {
               key={tabItem.key}
               type="button"
               onClick={() => setTab(tabItem.key as "summary" | "movements" | "returns")}
-              className={`flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 sm:px-3.5 py-2.5 sm:py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer touch-manipulation shrink-0 ${
                 tab === tabItem.key ? "bg-[#2563EB] text-white" : "text-slate-600 hover:bg-slate-50"
               }`}
             >

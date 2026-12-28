@@ -113,20 +113,26 @@ export function fitImageInBox(
 export async function fetchPublicationBranding(): Promise<PublicationBranding> {
   try {
     const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) {
+      return { publicationName: "Book Management System", logoUrl: null };
+    }
     const { data, error } = await supabase
       .from("publication_settings")
       .select("publication_name, logo_url")
-      .eq("id", 1)
+      .eq("owner_id", user.id)
       .maybeSingle();
 
     if (error || !data) {
-      return { publicationName: "Publication", logoUrl: null };
+      return { publicationName: "Book Management System", logoUrl: null };
     }
     return {
-      publicationName: data.publication_name || "Publication",
+      publicationName: data.publication_name || "Book Management System",
       logoUrl: data.logo_url || null,
     };
   } catch {
-    return { publicationName: "Publication", logoUrl: null };
+    return { publicationName: "Book Management System", logoUrl: null };
   }
 }

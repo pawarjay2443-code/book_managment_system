@@ -57,10 +57,15 @@ export default function BillDetailPage() {
     setLoading(true);
     try {
       const supabase = createClient();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       const [invRes, itemsRes, sRes] = await Promise.all([
         supabase.from("invoices").select("*").eq("id", id).single(),
         supabase.from("invoice_items").select("*").eq("invoice_id", id).order("created_at"),
-        supabase.from("publication_settings").select("*").eq("id", 1).maybeSingle(),
+        user
+          ? supabase.from("publication_settings").select("*").eq("owner_id", user.id).maybeSingle()
+          : supabase.from("publication_settings").select("*").maybeSingle(),
       ]);
       if (invRes.error) throw invRes.error;
       const inv = invRes.data as Invoice;
@@ -233,21 +238,21 @@ export default function BillDetailPage() {
   return (
     <div className="space-y-5">
       {/* Toolbar (hidden on print) */}
-      <div className="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-4">
-        <div className="flex items-center gap-3">
-          <Link href="/bills">
+      <div className="no-print flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-3 sm:p-4">
+        <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
+          <Link href="/bills" className="shrink-0">
             <Button variant="outline" size="sm">
               <ArrowLeft className="h-4 w-4" />
               Back
             </Button>
           </Link>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-bold text-slate-900">{invoice.invoice_number}</h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h1 className="text-sm sm:text-base font-bold text-slate-900 break-all">{invoice.invoice_number}</h1>
               {docStatusBadge(invoice.status)}
               {paymentStatusBadge(invoice.payment_status)}
             </div>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 truncate mt-0.5">
               {invoice.customer_name} • {formatDate(invoice.invoice_date)}
             </p>
           </div>
@@ -307,20 +312,26 @@ export default function BillDetailPage() {
         {/* Top blue bar */}
         <div className="h-2 bg-[#2563EB]" />
 
-        <div className="p-6 sm:p-10 space-y-6">
+        <div className="p-4 sm:p-10 space-y-5 sm:space-y-6">
           {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6 pb-6 border-b border-slate-200">
-            <div className="flex items-start gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 sm:gap-6 pb-5 sm:pb-6 border-b border-slate-200">
+            <div className="flex items-start gap-3 sm:gap-4 min-w-0">
               {settings.logo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={settings.logo_url}
-                  alt={settings.publication_name}
-                  className="h-20 w-20 rounded-xl object-contain border border-slate-200 p-1 bg-white shrink-0"
-                />
+                <div className="h-20 max-w-[140px] rounded-xl border border-slate-200 p-1.5 bg-white shrink-0 overflow-hidden flex items-center justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={settings.logo_url}
+                    alt={settings.publication_name}
+                    className="max-h-full max-w-full object-contain"
+                  />
+                </div>
               ) : (
                 <div className="h-18 w-18 rounded-xl bg-[#2563EB] text-white flex items-center justify-center font-bold text-2xl shrink-0">
-                  LP
+                  {(() => {
+                    const words = (settings.publication_name || "BM").trim().split(/\s+/).filter(Boolean);
+                    if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
+                    return (words[0] || "BM").slice(0, 2).toUpperCase();
+                  })()}
                 </div>
               )}
               <div>
@@ -405,7 +416,8 @@ export default function BillDetailPage() {
 
           {/* Line Items Table */}
           <div className="border border-slate-200 rounded-xl overflow-hidden">
-            <table className="w-full text-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs min-w-[520px]">
               <thead>
                 <tr className="bg-[#2563EB] text-white text-left">
                   <th className="px-3 py-2.5 text-center w-10">#</th>
@@ -444,7 +456,8 @@ export default function BillDetailPage() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
           </div>
 
           {/* Totals & Bank Details */}
@@ -459,7 +472,7 @@ export default function BillDetailPage() {
                 </p>
               </div>
 
-              <div className="border border-slate-200 rounded-xl p-4 flex items-center justify-between gap-4">
+              <div className="border border-slate-200 rounded-xl p-3.5 sm:p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="text-xs space-y-1 min-w-0">
                   <p className="text-[11px] font-bold uppercase tracking-wide text-[#2563EB] mb-1.5">
                     Bank & UPI Payment Details
@@ -490,12 +503,14 @@ export default function BillDetailPage() {
 
                 {qrDataUrl && (
                   <div className="text-center shrink-0">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={qrDataUrl}
-                      alt="UPI Payment QR"
-                      className="h-24 w-24 rounded-lg border border-slate-200 p-1 bg-white"
-                    />
+                    <div className="h-24 w-24 rounded-lg border border-slate-200 p-1 bg-white overflow-hidden flex items-center justify-center">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={qrDataUrl}
+                        alt="UPI Payment QR"
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    </div>
                     <p className="text-[10px] font-medium text-slate-600 mt-1">Scan to Pay</p>
                   </div>
                 )}
@@ -561,16 +576,16 @@ export default function BillDetailPage() {
             </div>
 
             <div className="text-center min-w-[180px]">
-              {settings.signature_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={settings.signature_url}
-                  alt="Authorized Signature"
-                  className="h-14 mx-auto object-contain mb-1"
-                />
-              ) : (
-                <div className="h-14" />
-              )}
+              <div className="h-14 w-40 mx-auto mb-1 overflow-hidden flex items-end justify-center">
+                {settings.signature_url && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={settings.signature_url}
+                    alt="Authorized Signature"
+                    className="max-h-full max-w-full object-contain object-bottom"
+                  />
+                )}
+              </div>
               <div className="border-t border-slate-400 pt-1.5">
                 <p className="text-xs font-bold text-slate-900">Authorized Signatory</p>
                 <p className="text-[11px] text-slate-500">For {settings.publication_name}</p>

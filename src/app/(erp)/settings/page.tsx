@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Save, Upload, Building2, Landmark, FileText, QrCode, ImageIcon, Languages } from "lucide-react";
+import { Save, Upload, Building2, Landmark, FileText, QrCode, ImageIcon, Languages, X } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/client";
@@ -77,10 +77,14 @@ export default function SettingsPage() {
     const load = async () => {
       try {
         const supabase = createClient();
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (!user) return;
         const { data, error } = await supabase
           .from("publication_settings")
           .select("*")
-          .eq("id", 1)
+          .eq("owner_id", user.id)
           .maybeSingle();
 
         if (error) throw error;
@@ -153,7 +157,7 @@ export default function SettingsPage() {
       if (field === "logo") setLogoUrl(publicUrl);
       if (field === "signature") setSignatureUrl(publicUrl);
       if (field === "qr") setQrCodeUrl(publicUrl);
-      toast.success(t.common.saveChanges);
+      toast.success("Image uploaded. Click Save Changes to apply.");
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -169,17 +173,24 @@ export default function SettingsPage() {
     setSaving(true);
     try {
       const supabase = createClient();
+      const {
+        data: { user },
+        error: authErr,
+      } = await supabase.auth.getUser();
+      if (authErr || !user) {
+        throw new Error("You must be signed in to update settings.");
+      }
       const { error } = await supabase
         .from("publication_settings")
         .upsert(
           {
-            id: 1,
+            owner_id: user.id,
             ...values,
             logo_url: logoUrl,
             signature_url: signatureUrl,
             qr_code_url: qrCodeUrl,
           },
-          { onConflict: "id" }
+          { onConflict: "owner_id" }
         );
       if (error) throw error;
       // Immediately update global branding across Sidebar, Header, Dashboard, Bills & PDFs
@@ -205,6 +216,12 @@ export default function SettingsPage() {
     .replace("{PREFIX}", form.watch("invoice_prefix") || "LP")
     .replace("{YYYY}", String(new Date().getFullYear()))
     .replace("{SEQ}", String(nextSeq).padStart(4, "0"));
+
+  const pubInitials = (() => {
+    const words = (watchedPubName || "BM").trim().split(/\s+/).filter(Boolean);
+    if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
+    return (words[0] || "BM").slice(0, 2).toUpperCase();
+  })();
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -345,7 +362,7 @@ export default function SettingsPage() {
                   {...form.register("default_royalty_percent")}
                 />
                 <div className="flex flex-col justify-end">
-                  <label className="flex items-center gap-2.5 h-9.5 px-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer">
+                  <label className="flex items-center gap-2.5 h-11 sm:h-9.5 px-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer touch-manipulation">
                     <input
                       type="checkbox"
                       className="h-4 w-4 rounded accent-[#2563EB]"
@@ -386,85 +403,132 @@ export default function SettingsPage() {
             <CardContent className="space-y-5">
               <div>
                 <p className="text-xs font-medium text-slate-700 mb-2">{t.settings.logoLabel}</p>
-                <div className="flex items-center gap-4 p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
-                  {logoUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={logoUrl}
-                      alt={t.settings.logoLabel}
-                      className="h-16 w-16 rounded-lg object-contain bg-white border border-slate-200 p-1"
-                    />
-                  ) : (
-                    <div className="h-16 w-16 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-lg">
-                      LP
-                    </div>
-                  )}
-                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                    <Upload className="h-3.5 w-3.5" />
-                    {uploadingField === "logo" ? t.settings.uploading : t.settings.uploadLogo}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleUpload("logo", e.target.files?.[0])}
-                    />
-                  </label>
+                <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
+                  <div className="h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-white border border-slate-200 p-1.5 flex items-center justify-center">
+                    {logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={logoUrl}
+                        alt={t.settings.logoLabel}
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <div className="h-12 w-12 rounded-lg bg-[#2563EB] text-white flex items-center justify-center font-bold text-base">
+                        {pubInitials}
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="cursor-pointer inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 touch-manipulation">
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingField === "logo" ? t.settings.uploading : t.settings.uploadLogo}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          handleUpload("logo", e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {logoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setLogoUrl(null)}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600 hover:underline w-fit cursor-pointer"
+                      >
+                        <X className="h-3 w-3" />
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
               <div>
                 <p className="text-xs font-medium text-slate-700 mb-2">{t.settings.signatureLabel}</p>
-                <div className="flex items-center gap-4 p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
-                  {signatureUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={signatureUrl}
-                      alt={t.settings.signatureLabel}
-                      className="h-14 w-28 rounded-lg object-contain bg-white border border-slate-200 p-1"
-                    />
-                  ) : (
-                    <div className="h-14 w-28 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-[11px] text-slate-400">
-                      —
-                    </div>
-                  )}
-                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                    <Upload className="h-3.5 w-3.5" />
-                    {uploadingField === "signature" ? t.settings.uploading : t.settings.uploadSign}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleUpload("signature", e.target.files?.[0])}
-                    />
-                  </label>
+                <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
+                  <div className="h-16 w-40 shrink-0 overflow-hidden rounded-lg bg-white border border-slate-200 p-1.5 flex items-center justify-center">
+                    {signatureUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={signatureUrl}
+                        alt={t.settings.signatureLabel}
+                        className="max-h-full max-w-full object-contain object-bottom"
+                      />
+                    ) : (
+                      <span className="text-[11px] text-slate-400">—</span>
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="cursor-pointer inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 touch-manipulation">
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingField === "signature" ? t.settings.uploading : t.settings.uploadSign}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          handleUpload("signature", e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {signatureUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setSignatureUrl(null)}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600 hover:underline w-fit cursor-pointer"
+                      >
+                        <X className="h-3 w-3" />
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
 
               <div>
                 <p className="text-xs font-medium text-slate-700 mb-2">{t.settings.staticQrLabel}</p>
-                <div className="flex items-center gap-4 p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
-                  {qrCodeUrl ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={qrCodeUrl}
-                      alt={t.settings.staticQrLabel}
-                      className="h-16 w-16 rounded-lg object-contain bg-white border border-slate-200 p-1"
-                    />
-                  ) : (
-                    <div className="h-16 w-16 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-400">
-                      <QrCode className="h-6 w-6" />
-                    </div>
-                  )}
-                  <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50">
-                    <Upload className="h-3.5 w-3.5" />
-                    {uploadingField === "qr" ? t.settings.uploading : t.settings.uploadQr}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      className="hidden"
-                      onChange={(e) => handleUpload("qr", e.target.files?.[0])}
-                    />
-                  </label>
+                <div className="flex flex-wrap items-center gap-3 p-3 rounded-xl border border-dashed border-slate-300 bg-slate-50">
+                  <div className="h-24 w-24 shrink-0 overflow-hidden rounded-lg bg-white border border-slate-200 p-1.5 flex items-center justify-center">
+                    {qrCodeUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={qrCodeUrl}
+                        alt={t.settings.staticQrLabel}
+                        className="max-h-full max-w-full object-contain"
+                      />
+                    ) : (
+                      <QrCode className="h-6 w-6 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="cursor-pointer inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-2 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 hover:bg-slate-50 touch-manipulation">
+                      <Upload className="h-3.5 w-3.5" />
+                      {uploadingField === "qr" ? t.settings.uploading : t.settings.uploadQr}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => {
+                          handleUpload("qr", e.target.files?.[0]);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                    {qrCodeUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setQrCodeUrl(null)}
+                        className="inline-flex items-center gap-1 text-[11px] font-medium text-red-600 hover:underline w-fit cursor-pointer"
+                      >
+                        <X className="h-3 w-3" />
+                        Remove
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -478,13 +542,15 @@ export default function SettingsPage() {
             <CardContent className="flex flex-col items-center text-center py-6">
               {previewQr ? (
                 <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={previewQr}
-                    alt={t.settings.qrPreviewTitle}
-                    className="h-44 w-44 rounded-xl border border-slate-200 p-2 bg-white"
-                  />
-                  <p className="text-xs font-medium text-slate-900 mt-3">{watchedUpi}</p>
+                  <div className="h-44 w-44 rounded-xl border border-slate-200 p-2 bg-white overflow-hidden flex items-center justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={previewQr}
+                      alt={t.settings.qrPreviewTitle}
+                      className="max-h-full max-w-full object-contain"
+                    />
+                  </div>
+                  <p className="text-xs font-medium text-slate-900 mt-3 break-all">{watchedUpi}</p>
                 </>
               ) : (
                 <div className="py-6 text-slate-400">

@@ -41,14 +41,14 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
-      <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-8">
+    <div className="min-h-dvh bg-slate-50 flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-8">
         <div className="flex items-center gap-2.5 mb-6">
           <div className="h-9 w-9 rounded-lg bg-[#2563EB] text-white flex items-center justify-center">
             <BookOpen className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-sm font-bold text-slate-900">Lalit Publication</p>
+            <p className="text-sm font-bold text-slate-900">Book Management System</p>
             <p className="text-[11px] text-slate-500">Password Recovery</p>
           </div>
         </div>
@@ -90,7 +90,7 @@ export default function ForgotPasswordPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@lalitpublication.com"
+                placeholder="you@example.com"
                 required
               />
               <Button type="submit" className="w-full" size="lg" loading={loading}>

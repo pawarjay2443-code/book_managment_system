@@ -31,7 +31,7 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
     supabase
       .from("publication_settings")
       .select("publication_name, logo_url")
-      .eq("id", 1)
+      .eq("owner_id", user.id)
       .maybeSingle(),
   ]);
 
@@ -46,7 +46,7 @@ export default async function ErpLayout({ children }: { children: React.ReactNod
       userId={user.id}
     >
       <PublicationProvider
-        initialName={settings?.publication_name || "Publication ERP"}
+        initialName={settings?.publication_name || "Book Management System"}
         initialLogoUrl={settings?.logo_url || null}
       >
         <AppShell

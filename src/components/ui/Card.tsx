@@ -34,15 +34,15 @@ export function CardHeader({
   return (
     <div
       className={cn(
-        "flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-5 py-4 border-b border-slate-100",
+        "flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-3.5 py-3 sm:px-5 sm:py-4 border-b border-slate-100",
         className
       )}
     >
-      <div>
+      <div className="min-w-0">
         <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
         {description && <p className="text-xs text-slate-500 mt-0.5">{description}</p>}
       </div>
-      {action && <div className="flex items-center gap-2 shrink-0">{action}</div>}
+      {action && <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto sm:shrink-0">{action}</div>}
     </div>
   );
 }
@@ -54,5 +54,5 @@ export function CardContent({
   className?: string;
   children: React.ReactNode;
 }) {
-  return <div className={cn("p-5", className)}>{children}</div>;
+  return <div className={cn("p-3.5 sm:p-5", className)}>{children}</div>;
 }
